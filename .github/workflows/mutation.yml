@@ -30,10 +30,10 @@ jobs:
       # Stryker reruns the mutants whose file or test files changed since the restored results, and can't see a change
       # to anything else: that is the key, so such a change starts from no results.
       - id: unseen
-        run: echo "hash=$HASH" >> "$GITHUB_OUTPUT"
+        run: echo "hash=$HASH-$(jq -c .jest package.json | shasum | cut -c1-12)" >> "$GITHUB_OUTPUT"
         env:
           HASH: >-
-            ${{ hashFiles('pnpm-lock.yaml', '.config/stryker.config.json', '.github/workflows/mutation.yml',
+            ${{ hashFiles('pnpm-lock.yaml', '.config/stryker.config.json', '.github/workflows/mutation.yml', 'mocks/**',
             'src/**', '!src/**/*.test.ts', '!src/**/*.test.tsx', '!src/bridge/createBridge.ts', '!src/bridge/endpoint.ts',
             '!src/bridge/matchesOrigin.ts', '!src/bridge/origins.ts', '!src/bridge/protocol.ts', '!src/bridge/pageClient.ts', '!src/WebView.tsx',
             '!src/navigationRules.ts', '!src/refStore.ts') }}
