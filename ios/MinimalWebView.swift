@@ -61,6 +61,7 @@ class MinimalWebView: ExpoView, WKNavigationDelegate {
     let url: String
     let inSourceRoot: Bool
     let shownUrl: String
+    let shownItem: WKBackForwardListItem?
   }
   private var failedLoad: FailedLoad?
   private var outcome: Loads.Outcome?
@@ -202,6 +203,7 @@ class MinimalWebView: ExpoView, WKNavigationDelegate {
 
   func reload() {
     recoveryPending = false
+    refreshUrls()
     // WebKit's reload redoes no failed load, POST or html source, and loads nothing while `url` is nil.
     let onHtmlSource = source?.uri == nil && showsSource
     if let webView, webView.url != nil, failedLoad == nil, !onPostSource, !onHtmlSource {
@@ -302,7 +304,8 @@ class MinimalWebView: ExpoView, WKNavigationDelegate {
   private func refreshUrls() {
     guard let webView else { return }
     committedUrl = shownUrl
-    if !webView.isLoading, failedLoad?.shownUrl != committedUrl { failedLoad = nil }
+    if !webView.isLoading, let failed = failedLoad,
+      failed.shownUrl != committedUrl || failed.shownItem !== webView.backForwardList.currentItem { failedLoad = nil }
     // WebKit's `url` is the active URL: a pending or provisional load shows here first.
     let active = webView.url?.absoluteString
     pendingUrl = webView.isLoading && active != committedUrl ? active : nil
@@ -407,7 +410,8 @@ class MinimalWebView: ExpoView, WKNavigationDelegate {
       let failing = (nsError.userInfo[NSURLErrorFailingURLErrorKey] as? URL)?.absoluteString
         ?? nsError.userInfo[NSURLErrorFailingURLStringErrorKey] as? String ?? pendingUrl ?? stateUrl
       let inSourceRoot = navigation == nil || navigation !== directoryOnlyNavigation
-      failedLoad = FailedLoad(url: failing, inSourceRoot: inSourceRoot, shownUrl: shownUrl)
+      failedLoad = FailedLoad(
+        url: failing, inSourceRoot: inSourceRoot, shownUrl: shownUrl, shownItem: webView?.backForwardList.currentItem)
       onError(["kind": kind, "url": failing, "code": nsError.code, "description": nsError.localizedDescription])
     }
     loadEnded(end.outcome, callback)

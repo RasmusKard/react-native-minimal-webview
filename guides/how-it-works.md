@@ -32,7 +32,7 @@ The core gives the main frame more than it gives iframes, and trusts only the or
 
 | Feature                             | Main frame                       | Iframes                                                                 |
 | ----------------------------------- | -------------------------------- | ----------------------------------------------------------------------- |
-| [Navigation state][navigationstate] | Its `url` is this frame's        | Never change its `url`                                                  |
+| [Navigation state][navigationstate] | Its `url` is this frame's        | Never change its `url`, except on iOS to end a failed load              |
 | [Navigation rules][navigationrule]  | Decided                          | Decided on iOS; on Android only for non-http(s) URLs                    |
 | [The bridge][allowedorigins]        | On the bridge's `allowedOrigins` | Never                                                                   |
 | [Injected scripts][injectedscript]  | On the script's `origins`        | Only with `allFrames`, each frame matched by its own origin             |
