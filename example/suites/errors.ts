@@ -265,6 +265,45 @@ export async function errors(h: Harness, r: Reporter) {
     hashed
   );
 
+  const pushed = await openPage(h, fresh(h, '/'));
+  await h.ref.current?.evaluate(`history.pushState(null, '', location.href)`);
+  await failFrom(h, 'back');
+  await h.ref.current?.evaluate('history.back()');
+  r.check(
+    'after a failed load, history.back() to an entry with the same url sets url to the page',
+    await happens(waitFor(h, (s) => s.url === pushed, 5000)),
+    h.state()
+  );
+  await reloadsPage(
+    'after a failed load, reload() reloads the same-url entry history.back() went to',
+    pushed
+  );
+
+  const samePush = await openPage(h, fresh(h, '/'));
+  await failFrom(h, 'push');
+  await h.ref.current?.evaluate(`history.pushState(null, '', location.href)`);
+  await reloadsPage(
+    'after a failed load, pushState to the same url makes reload() reload the page',
+    samePush
+  );
+
+  const frameEntry =
+    'after a failed load, an iframe navigation that adds a history entry makes reload() reload the page';
+  if (Platform.OS === 'android')
+    r.skip(frameEntry, 'Android reports only main-frame navigations, so the failed load stays');
+  else {
+    const framed = await openPage(h, fresh(h, '/spa.html'));
+    await failFrom(h, 'frame');
+    await h.ref.current?.evaluate(`document.getElementById('f').src = '/?frame=2'`);
+    await poll(() =>
+      h.ref.current?.evaluate(
+        `document.getElementById('f').contentWindow.location.search === '?frame=2' && ` +
+          `document.getElementById('f').contentDocument.readyState === 'complete'`
+      )
+    );
+    await reloadsPage(frameEntry, framed);
+  }
+
   const first = fresh(h, `${HTTPS}/first`);
   clearEvents(h);
   h.loadSource({ uri: first });
