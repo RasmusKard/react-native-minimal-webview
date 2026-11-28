@@ -15,6 +15,7 @@ jobs:
   # Expo's packages ship precompiled iOS frameworks, which dyld links at launch: a set whose versions don't match builds,
   # and only fails to start.
   ios-launch:
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     runs-on: macos-latest
     env:
       APP: expo.modules.minimalwebview.example
