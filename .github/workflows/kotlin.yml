@@ -39,6 +39,6 @@ jobs:
       - if: steps.passed.outputs.cache-hit != 'true'
         run: |
           pnpm install --frozen-lockfile && (cd example && pnpm exec expo prebuild --platform android --no-install)
-          cd example/android && ./gradlew :react-native-minimal-webview:testDebugUnitTest \
+          cd example/android && ./gradlew --build-cache :react-native-minimal-webview:testDebugUnitTest --rerun \
             :react-native-minimal-webview-extensions:compileDebugKotlin :sample-extension:compileDebugKotlin
           touch ../../.passed
