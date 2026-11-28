@@ -193,12 +193,12 @@ Everything crosses as JSON. `WebViewContext` ([Swift][swiftContext], [Kotlin][ko
 values from JS arrive as, what happens to an unanswered `ask`, and what happens when a `handle` handler fails or never
 replies.
 
-| Native                                          | JS                                                                                                                           |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `context.emit(name, payload)`                   | `onEvent` gets an event with that `name` and `payload`                                                                       |
-| `context.ask(name, payload, onAnswer)`          | `onAsk` gets the same, or `onEvent` when there is no `onAsk`. Its return value, awaited if it is a promise, is the answer.   |
-| `context.handle(method, handler)`               | [`ref.hook(key, method, args)`][hook] resolves with `reply(value)`, or rejects with `handler_error` on `reply.fail(message)` |
-| `context.options`, `context.onOptions(handler)` | The extension's `options`: the handler gets them at once, then each change                                                   |
+| Native                                          | JS                                    |
+| ----------------------------------------------- | ------------------------------------- |
+| `context.emit(name, payload)`                   | `onEvent`                             |
+| `context.ask(name, payload, onAnswer)`          | `onAsk` or `onEvent`                  |
+| `context.handle(method, handler)`               | [`ref.hook(key, method, args)`][hook] |
+| `context.options`, `context.onOptions(handler)` | The extension's `options`             |
 
 ## Share the WebView with the core
 
@@ -213,7 +213,7 @@ say which callbacks reach the core first and which decisions a hook takes over f
 | When                                                     | What runs                                                                                                            |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | The WebView mounts with the hook's key                   | `webViewClass` (iOS) or `webViewFactory` (Android) and `configure` if the hook has them, then `attach`               |
-| The hook's key turns on after mount                      | `attach`, unless the hook has `configure` or its own WebView class, or, on Android, `newWebViewsOnly`                |
+| The hook's key turns on after mount                      | `attach`, if the hook attaches late: `register` says which hooks do                                                  |
 | The hook's `options` change, or the hook turns off or on | `onOptions` handlers ([Swift][swiftOnOptions], [Kotlin][kotlinOnOptions])                                            |
 | The page ends: a navigation commits, a crash, or unmount | `onDocumentEnd` handlers ([Swift][swiftOnDocumentEnd], [Kotlin][kotlinOnDocumentEnd])                                |
 | The renderer crashes (Android)                           | `onDestroyed` handlers ([Kotlin][kotlinOnDestroyed]), then the factory, `configure` and `attach` for the new WebView |
