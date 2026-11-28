@@ -50,8 +50,7 @@ For a navigation, [`onNavigation`][onnavigation] reports each decision and the i
 
 ## A download does nothing
 
-- Without [`onDownload`][ondownload], an http(s) download opens externally without the page's session.
-  [`onOpenExternal`][onopenexternal] gets it, or else the system browser opens it. A `data:` or `blob:` download is dropped.
+- There is no [`onDownload`][ondownload] prop, so the download left the app or was dropped.
 - With it, on Android, the download fails or saves the server's login page. [`onDownload`][ondownload] lists what
   Android's second fetch of the file leaves out.
 
@@ -103,7 +102,6 @@ means and when a retry is safe.
 [debugging]: https://rasmuskard.github.io/react-native-minimal-webview/typescript/react-native-minimal-webview/namespaces/AndroidWebView/functions/setWebContentsDebuggingEnabled/
 [onprocessgone]: https://rasmuskard.github.io/react-native-minimal-webview/typescript/react-native-minimal-webview/interfaces/WebViewProps/#onprocessgone
 [injectedscript]: https://rasmuskard.github.io/react-native-minimal-webview/typescript/react-native-minimal-webview/type-aliases/InjectedScript/
-[onopenexternal]: https://rasmuskard.github.io/react-native-minimal-webview/typescript/react-native-minimal-webview/interfaces/WebViewProps/#onopenexternal
 [useragent]: https://rasmuskard.github.io/react-native-minimal-webview/typescript/react-native-minimal-webview/interfaces/WebViewProps/#useragent
 [rule]: https://rasmuskard.github.io/react-native-minimal-webview/typescript/react-native-minimal-webview/type-aliases/NavigationEvent/
 [onloadend]: https://rasmuskard.github.io/react-native-minimal-webview/typescript/react-native-minimal-webview/interfaces/WebViewProps/#onloadend

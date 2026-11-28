@@ -28,7 +28,8 @@ public enum MinimalWebViewHooks {
   /// logged and not registered.
   ///
   /// Hooks are configured and attached in registration order. Across packages, that order is autolinking's. A hook
-  /// whose key turns on after the WebView was created attaches after the hooks attached already.
+  /// whose key turns on after the WebView was created attaches after the hooks attached already, unless it has
+  /// `webViewClass` or `configure`: such a hook attaches only when a WebView is created.
   ///
   /// - Parameters:
   ///   - key: The key of the extension that turns the hook on. Every package shares one set of keys, so prefix yours
