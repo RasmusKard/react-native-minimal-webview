@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/setup@v3.2.0
-        with: { install: false, cache: true }
+        with: { install: false }
       # Stryker reruns the mutants whose file or test files changed since the restored results, and can't see a change
       # to anything else: that is the key, so such a change starts from no results.
       - id: unseen

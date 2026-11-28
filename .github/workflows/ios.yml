@@ -33,7 +33,7 @@ jobs:
             'pnpm-workspace.yaml', '.nvmrc', '.github/workflows/ios.yml') }}
       - if: steps.launched.outputs.cache-hit != 'true'
         uses: pnpm/setup@v3.2.0
-        with: { install: false, cache: true }
+        with: { install: false }
       - if: steps.launched.outputs.cache-hit != 'true'
         run: |
           pnpm install --frozen-lockfile

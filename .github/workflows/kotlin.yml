@@ -29,13 +29,12 @@ jobs:
             '.github/workflows/kotlin.yml') }}
       - if: steps.passed.outputs.cache-hit != 'true'
         uses: pnpm/setup@v3.2.0
-        with: { install: false, cache: true }
+        with: { install: false }
       - if: steps.passed.outputs.cache-hit != 'true'
         uses: actions/setup-java@v6.3.0
         with: { distribution: zulu, java-version: 17 }
       - if: steps.passed.outputs.cache-hit != 'true'
         uses: gradle/actions/setup-gradle@v6.4.1
-        with: { cache-read-only: false }
       - if: steps.passed.outputs.cache-hit != 'true'
         run: |
           pnpm install --frozen-lockfile && (cd example && pnpm exec expo prebuild --platform android --no-install)
