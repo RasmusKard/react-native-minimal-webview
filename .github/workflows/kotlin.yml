@@ -42,3 +42,4 @@ jobs:
           cd example/android && ./gradlew --build-cache :react-native-minimal-webview:testDebugUnitTest --rerun \
             :react-native-minimal-webview-extensions:compileDebugKotlin :sample-extension:compileDebugKotlin
           touch ../../.passed
+
