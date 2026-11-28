@@ -196,7 +196,8 @@ export type NavigationState = {
    * `replaceState`, a hash change), and keeps the old page while a load is in progress.
    *
    * After a failed load, the failed URL. Iframes never change it, except on iOS, where an iframe navigation that adds
-   * a history entry sets it back to the page on screen.
+   * a history entry ends the failed load. On iOS, that and a `pushState` to the URL already shown reach `url` only at
+   * the next state change or `reload()`.
    */
   url: string;
   /**
