@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.4](https://github.com/RasmusKard/react-native-minimal-webview/compare/react-native-minimal-webview-v1.3.3...react-native-minimal-webview-v1.3.4) (2026-11-28)
+
+
+### Bug Fixes
+
+* End an iOS failed load with its page ([#347](https://github.com/RasmusKard/react-native-minimal-webview/issues/347)) ([5cd053d](https://github.com/RasmusKard/react-native-minimal-webview/commit/5cd053dbbaae65cd8b1ecb25bea695e0ab7958d2))
+* End iOS failed loads on a new history entry ([#369](https://github.com/RasmusKard/react-native-minimal-webview/issues/369)) ([71a3098](https://github.com/RasmusKard/react-native-minimal-webview/commit/71a3098464cdcc2b9ff81faca74e4af25fe20c8b))
+
 ## [1.3.3](https://github.com/RasmusKard/react-native-minimal-webview/compare/react-native-minimal-webview-v1.3.2...react-native-minimal-webview-v1.3.3) (2026-11-27)
 
 
