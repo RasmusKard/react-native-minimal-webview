@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - id: runner
         run: |
-          echo "image=$ImageOS-$ImageVersion-xcode$(xcodebuild -version | awk '/Build version/ { print $3 }')" >> "$GITHUB_OUTPUT"
+          echo "image=$ImageOS-xcode$(xcodebuild -version | awk '/Build version/ { print $3 }')-$(xcrun simctl list runtimes iOS | shasum | cut -c1-12)" >> "$GITHUB_OUTPUT"
       - id: launched
         uses: actions/cache@v6.1.0
         with:
