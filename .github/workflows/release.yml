@@ -110,7 +110,7 @@ jobs:
       - uses: actions/setup-node@v7.1.0
         with:
           # Trusted publishing needs npm 11.5.1 or later.
-          node-version: 24
+          node-version: 26
           package-manager-cache: false
       # By name, so each tarball lands in its tag's folder: downloading all puts a lone artifact in the workspace root.
       - if: needs.release-please.outputs.core-tag
