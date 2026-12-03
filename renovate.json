@@ -23,7 +23,7 @@
       "enabled": false
     },
     {
-      "matchPackageNames": ["node", "@types/node"],
+      "matchDepNames": ["node", "@types/node"],
       "matchUpdateTypes": ["major"],
       "dependencyDashboardApproval": true
     }
