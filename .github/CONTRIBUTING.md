@@ -21,10 +21,11 @@ installs the example app, and generates `example/android` or `example/ios` the f
 only on an app installed this way, and only until a native source or an installed package changes. Then install the
 app again.
 
-Dependabot doesn't update Expo's packages, React or React Native. They must stay on the set of versions that one Expo
-SDK names, and the root and `example/` must use the same set. Each week, the `Expo packages` workflow opens a PR that
-moves both. To move them by hand, run `pnpm exec expo install --fix -- --workspace-root` in the root and
-`pnpm exec expo install --fix` in `example/`.
+Expo's packages, React and React Native must stay on the set of versions that one Expo SDK names, and the root and
+`example/` must use the same set. Renovate moves both in one `Expo SDK 58` PR, through the
+[renovate-config-expo](https://github.com/RasmusKard/renovate-config-expo) preset in `renovate.json`. On an Expo SDK
+upgrade, change `sdk-58` there. To move them by hand, run `pnpm exec expo install --fix -- --workspace-root` in the root
+and `pnpm exec expo install --fix` in `example/`.
 
 ## Checks
 

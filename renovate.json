@@ -1,0 +1,33 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommitTypeAll(chore)",
+    "github>RasmusKard/renovate-config-expo//sdk-58/default#cb7010cf230c1b43ab85c9aa773521d39ec2db23" // v1.0.1
+  ],
+  "commitMessageLowerCase": "never",
+  "packageRules": [
+    {
+      "description": "Matches no Expo package: the Expo preset moves them to its own datasource, as the Expo SDK 58 group",
+      "matchDatasources": ["npm"],
+      "groupName": "npm",
+      "schedule": ["* * 1 * *"]
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "groupName": "actions",
+      "schedule": ["* * * * 1"]
+    },
+    {
+      "description": "Raising a peer range drops support for the Expo, React and React Native versions it leaves out",
+      "matchDepTypes": ["peerDependencies"],
+      "enabled": false
+    },
+    {
+      "description": "@types/node follows .nvmrc, and a Node major also moves the CI runtime",
+      "matchPackageNames": ["node", "@types/node"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    }
+  ]
+}

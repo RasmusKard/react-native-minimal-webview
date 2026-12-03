@@ -5,5 +5,5 @@ packages:
 allowBuilds:
   '@parcel/watcher': false
   unrs-resolver: false
-# Keeps pnpm-lock.yaml single-document so Dependabot can read it: https://pnpm.io/lockfile
+# Keeps pnpm-lock.yaml single-document so GitHub's dependency graph can read it: https://pnpm.io/lockfile
 pmOnFail: ignore
