@@ -1,0 +1,31 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommitTypeAll(chore)",
+    "github>RasmusKard/renovate-config-expo//sdk-58/default#cb7010cf230c1b43ab85c9aa773521d39ec2db23" // v1.0.1
+  ],
+  "commitMessageLowerCase": "never",
+  "packageRules": [
+    {
+      "description": "Matches no Expo package: the Expo preset moves them to its own datasource, as the Expo SDK 58 group",
+      "matchDatasources": ["npm"],
+      "groupName": "npm",
+      "schedule": ["* * 1 * *"]
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "groupName": "actions",
+      "schedule": ["* * * * 1"]
+    },
+    {
+      "matchDepTypes": ["peerDependencies"],
+      "enabled": false
+    },
+    {
+      "matchDepNames": ["node", "@types/node"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    }
+  ]
+}
