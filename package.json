@@ -63,7 +63,7 @@
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/jest-runner": "10.1.1",
     "@types/jest": "^30.0.0",
-    "@types/node": "22.20.7",
+    "@types/node": "26.6.11",
     "@types/react": "~19.3.0",
     "eslint-plugin-sonarjs": "4.2.3",
     "expo": "~58.1.1",
