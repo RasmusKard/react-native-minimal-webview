@@ -22,7 +22,7 @@ only on an app installed this way, and only until a native source or an installe
 app again.
 
 Expo's packages, React and React Native must stay on the set of versions that one Expo SDK names, and the root and
-`example/` must use the same set. Renovate moves both in one `Expo SDK 58` PR, through the
+`example/` must use the same set. Renovate moves both in one `Expo SDK <n>` PR, through the
 [renovate-config-expo](https://github.com/RasmusKard/renovate-config-expo) preset in `renovate.json`. On an Expo SDK
 upgrade, change `sdk-58` there. To move them by hand, run `pnpm exec expo install --fix -- --workspace-root` in the root
 and `pnpm exec expo install --fix` in `example/`.

@@ -19,12 +19,10 @@
       "schedule": ["* * * * 1"]
     },
     {
-      "description": "Raising a peer range drops support for the Expo, React and React Native versions it leaves out",
       "matchDepTypes": ["peerDependencies"],
       "enabled": false
     },
     {
-      "description": "@types/node follows .nvmrc, and a Node major also moves the CI runtime",
       "matchPackageNames": ["node", "@types/node"],
       "matchUpdateTypes": ["major"],
       "dependencyDashboardApproval": true
