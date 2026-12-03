@@ -2,7 +2,7 @@
 
 ## Setup
 
-- Node 22 (`.nvmrc`) and pnpm (`corepack enable` installs the version `package.json` names)
+- Node 26 (`.nvmrc`) and pnpm (`corepack enable` installs the version `package.json` names)
 - Android: JDK 17 and the Android SDK, with an emulator
 - iOS: Xcode and CocoaPods
 - [Maestro](https://maestro.dev), which drives the on-device suites
