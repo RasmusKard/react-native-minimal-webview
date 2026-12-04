@@ -3,6 +3,10 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
+    '.github/workflows/bridge-model.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-java@v6.3.0'
+        - 'pnpm/setup@v3.2.0'
     '.github/workflows/docs.yml': []
     '.github/workflows/ios.yml':
         - 'actions/cache@v6.1.0'
