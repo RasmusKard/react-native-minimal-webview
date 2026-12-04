@@ -1,0 +1,27 @@
+name: bridge-model
+on:
+  pull_request:
+    paths: &paths
+      - src/__tests__/bridge-model/**
+      - .github/scripts/check-bridge-model.mts
+      - .github/workflows/bridge-model.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions: { contents: read }
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tlc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/setup@v3.2.0
+        with: { install: false }
+      - uses: actions/setup-java@v6.3.0
+        with: { distribution: zulu, java-version: 17 }
+      - run: node .github/scripts/check-bridge-model.mts --mutants

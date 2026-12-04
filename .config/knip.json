@@ -1,8 +1,8 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignore": ["example/**"],
-  "ignoreFiles": [".github/scripts/check-bridge-model.mts", "mocks/MinimalWebView.ts"],
-  "ignoreBinaries": ["javap"],
+  "ignoreFiles": ["mocks/MinimalWebView.ts"],
+  "ignoreBinaries": ["java", "javap"],
   "ignoreExportsUsedInFile": true,
   "ignoreDependencies": ["@babel/core"]
 }

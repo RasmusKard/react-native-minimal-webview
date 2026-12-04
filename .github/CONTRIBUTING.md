@@ -36,7 +36,8 @@ pnpm run check
 # Stryker on the files .config/stryker.config.json lists
 pnpm run mutation
 # The bridge protocol's TLA+ model in src/__tests__/bridge-model. --mutants also checks that each property catches a
-# broken variant.
+# broken variant. The bridge-model workflow runs this when the model or this script changes, not when the bridge code
+# does: change the model with the code.
 node .github/scripts/check-bridge-model.mts --mutants
 # Kotlin tests, and a compile of the extensions' Kotlin. -PmrwCoverage adds JaCoCo coverage.
 (cd example/android && ./gradlew :react-native-minimal-webview:testDebugUnitTest :react-native-minimal-webview-extensions:compileDebugKotlin :sample-extension:compileDebugKotlin)
