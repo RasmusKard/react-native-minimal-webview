@@ -114,6 +114,8 @@ npm install react-native-minimal-webview   # or: yarn add, pnpm add
 npx pod-install
 ```
 
+If a coding agent works in your app, add the block in [Coding agents](guides/coding-agents.md) to its `AGENTS.md`.
+
 ### Requirements
 
 | Platform     | Minimum                                                                    |
