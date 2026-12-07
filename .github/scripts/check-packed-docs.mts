@@ -1,5 +1,6 @@
 // Packs each package as npm publishes it, in a dry run, and fails when a relative link in its shipped Markdown points
-// to a file the tarball lacks, or a path that the README's AGENTS.md block names isn't in the core's tarball.
+// to a file the tarball lacks, or a path that the AGENTS.md block in guides/coding-agents.md names isn't in the core's
+// tarball.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
@@ -20,12 +21,13 @@ const brokenLinks = (['.', 'extensions'] as const).flatMap((dir) => {
         .map((link) => `${posix.join(dir, page)}: ${link} is not in the tarball`)
     );
 });
-const blockPaths = agentsBlockPaths(readFileSync(posix.join(root, 'README.md'), 'utf8'));
+const agentsPage = 'guides/coding-agents.md';
+const blockPaths = agentsBlockPaths(readFileSync(posix.join(root, agentsPage), 'utf8'));
 const problems = [
   ...brokenLinks,
   ...blockPaths
     .filter((path) => !ships(core, path))
-    .map((path) => `README.md: the AGENTS.md block names ${path}, which is not in the tarball`),
+    .map((path) => `${agentsPage}: the AGENTS.md block names ${path}, which is not in the tarball`),
 ];
 if (problems.length) throw new Error([...new Set(problems)].join('\n'));
 console.log(`${blockPaths.length} paths in the AGENTS.md block are in the tarball`);
@@ -53,11 +55,12 @@ function relativeLinks(markdown: string) {
 }
 
 // The code spans of the block that are paths in the package: `guides/`, `README.md#requirements`
-function agentsBlockPaths(readme: string) {
-  const block = readme.match(
+function agentsBlockPaths(page: string) {
+  const block = page.match(
     /<!-- BEGIN:react-native-minimal-webview -->[\s\S]*?<!-- END:react-native-minimal-webview -->/
   )?.[0];
-  if (!block) throw new Error('README.md: no AGENTS.md block between its BEGIN and END markers');
+  if (!block)
+    throw new Error(`${agentsPage}: no AGENTS.md block between its BEGIN and END markers`);
   return [...block.matchAll(/`([\w./-]+)(?:#[\w-]+)?`/g)]
     .map(([, span]) => span.replace(/^node_modules\/react-native-minimal-webview\//, ''))
     .filter((span) => span.includes('/') || /\.(md|ts)$/.test(span));
