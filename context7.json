@@ -1,0 +1,18 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "react-native-minimal-webview",
+  "description": "A React Native WebView for iOS and Android, built as an Expo module for the new architecture. The ios and android props set WKWebView and Android WebView settings by their platform names, the ref's get and call read properties and call methods by name, and native hooks hand the view to Swift or Kotlin code. It adds navigation rules, a typed promise bridge to the page, and the navigation state.",
+  "excludeFolders": ["example", ".github", "skills", "mocks", "**/__tests__", "ios/Tests"],
+  "rules": [
+    "This is not react-native-webview: most of its props have another name or form here. Map each one with guides/migrating-from-react-native-webview.md.",
+    "Set a platform setting by its platform name in the ios or android prop, such as ios={{ scrollView: { bounces: false } }} or android={{ settings: { textZoom: 120 } }}.",
+    "get takes 'root.key' and call takes 'root.method', each naming one platform's API: get('settings.textZoom') is Android only. Roots differ per platform, so pick the string by Platform.OS.",
+    "Read the navigation state (url, canGoBack, loading, progress) with useWebViewState(ref), not with get.",
+    "There is no onMessage, postMessage or injectJavaScript. Use createBridge for messages, ref.evaluate for one script, and the injectedScripts prop for scripts on every page.",
+    "Create the bridge at module scope or in useMemo. A new bridge in the bridge prop recreates the WebView, which reloads the page.",
+    "navigationRules replace defaultNavigationRules. To keep the defaults, spread them after your own rules: [...myRules, ...defaultNavigationRules]. A navigation no rule matches is blocked.",
+    "window.nativeBridge exists only in the main frame of a page on the bridge's allowedOrigins. An html source needs a baseUrl on an allowed origin.",
+    "evaluate takes an expression, not statements, and resolves with its value. Wrap statements in a function you call, and handle the promise's rejection.",
+    "The package doesn't run in Expo Go. It needs a development build, the new architecture, iOS 17.0 and Android API 29."
+  ]
+}
