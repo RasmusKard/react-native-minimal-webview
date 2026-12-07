@@ -68,11 +68,16 @@ import { AndroidConstants, IOSConstants, WebView } from 'react-native-minimal-we
 
 ## 3. Read a value
 
-A `get` or `call` string names one platform's member. Both platforms have a `webView` root, with different properties
-and methods, so pick the string by `Platform.OS`.
+[`get`][get] takes `root.key`, with a root from the tables in [step 1](#1-find-the-root). On iOS the key is the
+property's name, on Android the getter's name without `get` or `is`:
 
-[`get`][get] takes `root.key`. On iOS the key is the property's name, on Android the getter's name without `get` or
-`is`: `WebSettings.getTextZoom()` is `get('settings.textZoom')`.
+| The platform's documentation   | The read                      |
+| ------------------------------ | ----------------------------- |
+| `UIScrollView`, `zoomScale`    | `get('scrollView.zoomScale')` |
+| `WebSettings`, `getTextZoom()` | `get('settings.textZoom')`    |
+
+A `get` or `call` string names one platform's member, so pick it by `Platform.OS`. The `webView` root exists on both
+platforms, but its properties and methods differ.
 
 ## 4. Call a method
 
