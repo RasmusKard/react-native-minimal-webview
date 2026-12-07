@@ -8,13 +8,15 @@ description: Migrate a React Native app from react-native-webview to react-nativ
 Replaces every react-native-webview usage in an app with react-native-minimal-webview. It keeps what the app's users see,
 and it reports each behavior that changes so a person decides it.
 
-Read these pages from the docs site, which serves each as Markdown, instead of working from memory. Most
-react-native-webview props have no prop of the same name here.
+Read these pages instead of working from memory. Most react-native-webview props have no prop of the same name here.
+Once the package is installed, read them in `node_modules/react-native-minimal-webview/`, which matches the installed
+version. Before that, read them on the docs site, which serves each as Markdown.
 
-- Migration guide: https://rasmuskard.github.io/react-native-minimal-webview/guides/migrating-from-react-native-webview/index.md
-- README: https://rasmuskard.github.io/react-native-minimal-webview/index.md (When to use something else, Install,
-  Requirements)
-- Every page: https://rasmuskard.github.io/react-native-minimal-webview/llms.txt
+- Migration guide: `guides/migrating-from-react-native-webview.md`, or
+  https://rasmuskard.github.io/react-native-minimal-webview/guides/migrating-from-react-native-webview/index.md
+- README: `README.md`, or https://rasmuskard.github.io/react-native-minimal-webview/index.md (When to use something
+  else, Install, Requirements)
+- Every page: `guides/`, or https://rasmuskard.github.io/react-native-minimal-webview/llms.txt
 
 ## 1. Check the app can move
 
@@ -49,7 +51,7 @@ on one platform only, a remount that stands in for a reload.
 ## 3. Install
 
 Follow Install in the README. Add `@react-native-minimal-webview/extensions` only if a prop maps to an extension in the
-guide.
+guide. From here on, read the pages in `node_modules/react-native-minimal-webview/`.
 
 ## 4. Migrate each WebView
 
