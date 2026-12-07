@@ -36,6 +36,8 @@ The install adds `"expo-build-properties"` to the `plugins` in `app.json`. Repla
 ]
 ```
 
+If you use a coding agent, add the [block for `AGENTS.md`](../README.md#coding-agents) too.
+
 ## Show a web page
 
 Replace the contents of `App.tsx` with a `WebView` that fills the screen:
