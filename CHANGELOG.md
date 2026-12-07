@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/RasmusKard/react-native-minimal-webview/compare/react-native-minimal-webview-v1.3.4...react-native-minimal-webview-v1.4.0) (2026-12-07)
+
+
+### Features
+
+* Ship the guides and skill in the package ([#381](https://github.com/RasmusKard/react-native-minimal-webview/issues/381)) ([d2c3deb](https://github.com/RasmusKard/react-native-minimal-webview/commit/d2c3deb12d7258de0130134b1bea20a41ca86d6f))
+
 ## [1.3.4](https://github.com/RasmusKard/react-native-minimal-webview/compare/react-native-minimal-webview-v1.3.3...react-native-minimal-webview-v1.3.4) (2026-11-28)
 
 
