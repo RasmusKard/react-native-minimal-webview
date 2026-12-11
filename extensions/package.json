@@ -2,17 +2,15 @@
   "name": "@react-native-minimal-webview/extensions",
   "version": "1.1.0",
   "description": "Native hooks for react-native-minimal-webview that bring back react-native-webview props, such as onScroll and basicAuthCredential, and add JS-answered dialogs",
-  "main": "build/src/index.js",
+  "main": "src/index.ts",
   "types": "build/src/index.d.ts",
   "exports": {
     ".": {
       "types": "./build/src/index.d.ts",
-      "react-native": "./src/index.ts",
-      "default": "./build/src/index.js"
+      "default": "./src/index.ts"
     },
     "./package.json": "./package.json"
   },
-  "react-native": "src/index.ts",
   "files": [
     "build",
     "!build/gradle",
