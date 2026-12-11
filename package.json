@@ -1,6 +1,6 @@
 {
   "name": "react-native-minimal-webview",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "A React Native WebView that hands you the iOS and Android WebView APIs, instead of wrapping each one in a prop",
   "main": "src/index.ts",
   "types": "build/index.d.ts",
