@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/RasmusKard/react-native-minimal-webview/compare/extensions-v1.1.0...extensions-v1.1.1) (2026-12-11)
+
+
+### Performance Improvements
+
+* Stop shipping compiled JS in the packages ([#389](https://github.com/RasmusKard/react-native-minimal-webview/issues/389)) ([5e9eb0c](https://github.com/RasmusKard/react-native-minimal-webview/commit/5e9eb0c28c57a79b1badd5b6751167dd4e6fa6aa))
+
 ## [1.1.0](https://github.com/RasmusKard/react-native-minimal-webview/compare/extensions-v1.0.0...extensions-v1.1.0) (2026-11-23)
 
 
