@@ -191,7 +191,7 @@ internal class Downloads(private val owner: MinimalWebView) {
             buffer[used++] = byte
             if (used == buffer.size) flush(used)
           } else if (byte == '='.code.toByte()) {
-            flush(used / 4 * 4)
+            flushQuartets()
             buffer[used++] = byte
             padding = true
             if (used != 3) flush(used)
@@ -200,7 +200,12 @@ internal class Downloads(private val owner: MinimalWebView) {
         if (padding) writeEnding(bytes, at)
       }
 
-      fun finish() = flush(used)
+      fun finish() {
+        flushQuartets()
+        flush(used)
+      }
+
+      private fun flushQuartets() = flush(used / 4 * 4)
 
       private fun writeEnding(bytes: ByteArray, start: Int) {
         var at = start

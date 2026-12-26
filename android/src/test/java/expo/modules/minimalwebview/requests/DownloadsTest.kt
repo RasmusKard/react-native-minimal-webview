@@ -182,9 +182,11 @@ class DownloadsTest {
         assertDataUrlParity("data:;base64," + "A".repeat(Downloads.DATA_SLICE_CHARS - offset) + ending)
       }
     }
-    assertDataUrlParity("data:;base64,AA==" + " ".repeat(3 * Downloads.DATA_SLICE_CHARS))
-    assertDataUrlParity("data:;base64,AA==" + " ".repeat(3 * Downloads.DATA_SLICE_CHARS) + "A")
-    assertDataUrlParity("data:;base64," + " %0A".repeat(Downloads.DATA_SLICE_CHARS) + "SGk=")
+    val padded = "data:;base64,AA==" + " ".repeat(3 * Downloads.DATA_SLICE_CHARS)
+    assertArrayEquals(byteArrayOf(0), writeDataUrl(padded, 1).first)
+    assertDataUrlParity(padded + "A")
+    val skipped = " %0A".repeat(Downloads.DATA_SLICE_CHARS)
+    assertDataUrlParity("data:;base64,${skipped}TWFu${skipped}SGk=")
     for (byte in 0..255) {
       val escaped = "%%%02X".format(byte)
       assertDataUrlParity("data:;base64,SG${escaped}k=")
@@ -223,9 +225,11 @@ class DownloadsTest {
     assertThrows(IllegalArgumentException::class.java) { writeDataUrl(url, size) }
     assertThrows(TooLarge::class.java) { writeDataUrl("data:;base64,SGk=SGk=", 1) }
     assertThrows(IllegalArgumentException::class.java) { writeDataUrl("data:;base64,SGk=SGk=", 2) }
-    val completeQuartet = "data:;base64,TWFu" + " ".repeat(3 * Downloads.DATA_SLICE_CHARS) + "="
-    assertThrows(TooLarge::class.java) { writeDataUrl(completeQuartet, 2) }
-    assertThrows(IllegalArgumentException::class.java) { writeDataUrl(completeQuartet, 3) }
+    val latePadding = "TWFu" + " ".repeat(3 * Downloads.DATA_SLICE_CHARS) + "="
+    for (body in listOf(latePadding, "TWFuA", "SGVsb")) {
+      assertThrows(TooLarge::class.java) { writeDataUrl("data:;base64,$body", 2) }
+      assertThrows(IllegalArgumentException::class.java) { writeDataUrl("data:;base64,$body", 3) }
+    }
   }
 
   @Test
