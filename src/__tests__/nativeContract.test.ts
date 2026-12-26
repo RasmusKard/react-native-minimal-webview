@@ -166,7 +166,7 @@ const PAYLOADS: Record<Platform, Row[]> = {
     {
       event: 'onNavigationState',
       file: 'MinimalWebView.kt',
-      emitSite: /val state = mapOf/g,
+      emitSite: /private fun emitState\(\)[^]*?\bmapOf/g,
       keys: state,
     },
     {
