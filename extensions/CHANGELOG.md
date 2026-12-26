@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0](https://github.com/RasmusKard/react-native-minimal-webview/compare/extensions-v1.1.1...extensions-v2.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* The extensions now require react-native-minimal-webview ^1.3.0. Apps pinned to core 1.0–1.2 must upgrade core to 1.3.0 or later within major version 1 before installing this release.
+
+### Bug Fixes
+
+* Require core 1.3.0 for the extensions ([71f1911](https://github.com/RasmusKard/react-native-minimal-webview/commit/71f1911716a1721e5ab55d4eaa43c2f28c334388))
+
 ## [1.1.1](https://github.com/RasmusKard/react-native-minimal-webview/compare/extensions-v1.1.0...extensions-v1.1.1) (2026-12-11)
 
 
