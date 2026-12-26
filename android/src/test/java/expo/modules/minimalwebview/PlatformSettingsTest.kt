@@ -172,6 +172,50 @@ class PlatformSettingsTest {
     assertEquals("null", PlatformSettings.toJson(null))
   }
 
+  private class ProfileView {
+    var selected = "Default"
+    var locked = false
+    var writes = 0
+    fun getProfile(): String {
+      locked = true
+      return selected
+    }
+    fun setProfile(value: String) {
+      check(!locked) { "profile was accessed before selection" }
+      check(writes == 0) { "profile already selected" }
+      selected = value
+      writes++
+    }
+  }
+
+  @Test
+  fun selectsTheProfileBeforeReadingItAndDoesNotSetItAgain() {
+    var view = ProfileView()
+    fun targets() = listOf(Target(ProfileView::class.java, view, null))
+    val settings = PlatformSettings { if (it == "webView") targets() else null }
+    val props = mapOf("webView" to mapOf("profile" to "account-a"))
+    repeat(2) {
+      assertEquals(emptyList<Any>(), settings.applyProfile(props, targets()))
+      assertEquals(emptyList<Any>(), settings.apply(props))
+      assertEquals("account-a", view.selected)
+      assertEquals(1, view.writes)
+      assertEquals(false, view.locked)
+      view = ProfileView()
+    }
+  }
+
+  @Test
+  fun leavesTheDefaultProfileUntouchedWhenOmitted() {
+    val view = ProfileView()
+    val targets = listOf(Target(ProfileView::class.java, view, null))
+    val settings = PlatformSettings { if (it == "webView") targets else null }
+    assertEquals(emptyList<Any>(), settings.applyProfile(null, targets))
+    assertEquals(emptyList<Any>(), settings.apply(null))
+    assertEquals("Default", view.selected)
+    assertEquals(0, view.writes)
+    assertEquals(false, view.locked)
+  }
+
   private class Live {
     var flag = false
     var text: String? = "start"

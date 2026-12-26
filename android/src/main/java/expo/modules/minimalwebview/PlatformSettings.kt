@@ -30,6 +30,21 @@ internal class PlatformSettings(
 
   internal class Target(val cls: Class<*>, val receiver: Any?, val firstArgument: Any?)
 
+  fun applyProfile(settings: Map<String, Any?>?, targets: List<Target>): List<Rejected> {
+    applied.clear()
+    originals.clear()
+    val webView = settings?.get("webView") as? Map<*, *> ?: return emptyList()
+    if (!webView.containsKey("profile")) return emptyList()
+    val id = SettingId("webView", "profile")
+    val value = webView["profile"]
+    applied[id] = value
+    // AndroidX getProfile locks the WebView to that profile, so it cannot be read before setProfile.
+    val problem = set(targets, id.key, value)
+    if (problem != null) return listOf(Rejected(id.toString(), problem))
+    originals[id] = NONE
+    return emptyList()
+  }
+
   fun apply(settings: Map<String, Any?>?, force: Boolean = false): List<Rejected> {
     if (force) {
       applied.clear()
