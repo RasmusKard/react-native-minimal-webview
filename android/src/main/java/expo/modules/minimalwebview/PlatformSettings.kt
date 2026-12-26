@@ -66,7 +66,7 @@ internal class PlatformSettings(
         val key = k as? String ?: continue
         val id = SettingId(rootName, key)
         if (id == PROFILE) continue
-        if (applied.containsKey(id) && applied[id] == value) continue
+        if (applied.getOrDefault(id, NONE) == value) continue
         applied[id] = value
         val problem = write(targets, id, value) ?: continue
         rejected += Rejected(id.toString(), problem)
