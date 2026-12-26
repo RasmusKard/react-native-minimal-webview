@@ -751,9 +751,9 @@ export type AndroidSettings = {
    * ones too, then [`WebViewCompat`](https://developer.android.com/reference/androidx/webkit/WebViewCompat) ones, then
    * `CookieManager`'s `acceptThirdPartyCookies`.
    *
-   * Set `profile` at mount. Android can't switch profiles on a live WebView. To change or remove it, remount with a
-   * different React `key`. Otherwise, after a renderer crash the new WebView can reopen the old history with another
-   * profile's cookies. On a WebView without profile support, the default profile stays in use.
+   * Set `profile` at mount. Adding, changing or removing it later warns and is ignored. Even after a renderer crash,
+   * the WebView requests the profile you chose at mount. To switch profiles or return to the default, remount with a
+   * different React `key`. On a WebView without profile support, the default profile stays in use.
    *
    * `acceptThirdPartyCookies` is on by default. `webContentsDebuggingEnabled` is refused because it is process-wide.
    * Set it with {@link AndroidWebView.setWebContentsDebuggingEnabled}.
