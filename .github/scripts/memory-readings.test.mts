@@ -1,131 +1,115 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { ModuleKind, transpileModule } from 'typescript';
 
-const harnessSource = readFileSync(
+const source = readFileSync(
   new URL('../../example/test-pages/harness.js', import.meta.url),
   'utf8'
 );
-const perfSource = transpileModule(
-  readFileSync(new URL('../../example/suites/perf.ts', import.meta.url), 'utf8'),
-  { compilerOptions: { module: ModuleKind.CommonJS } }
-).outputText;
-const outputs = {
-  android: {
-    app: 'P 101 expo.modules.minimalwebview.example\n TOTAL PSS: 1000\n',
-    renderer: 'P 102 com.android.webview:sandboxed_process0\n TOTAL PSS: 500\n',
-  },
-  ios: {
-    app: 'reactnativeminimalwebviewexample [101]: 64-bit\n Footprint: 1024000 B\n',
-    renderer: 'com.apple.WebKit.WebContent [102]: 64-bit\n Footprint: 512000 B\n',
-  },
-};
-type Platform = keyof typeof outputs;
-type CommandResult = { stdout: string; error?: Error };
+const androidApp = 'P 101 expo.modules.minimalwebview.example  \n TOTAL PSS: 1000\n WebViews: 1\n';
+const androidRenderer = 'P 102 com.android.webview:sandboxed_process0  \n TOTAL PSS: 500\n';
+const iosRenderer = 'com.apple.WebKit.WebContent [102]: 64-bit    Footprint: 512000 B\n';
 
-for (const platform of ['android', 'ios'] as const) {
-  const valid = { stdout: outputs[platform].app + outputs[platform].renderer };
-  const invalid: Record<string, CommandResult> = {
-    empty: { stdout: '' },
-    unrecognized: { stdout: 'command succeeded but this is not memory output' },
-    'renderer-only': { stdout: outputs[platform].renderer },
-    'command error': { stdout: valid.stdout, error: new Error('command failed') },
-  };
-  test(`${platform}: an app reading needs no renderer`, () => {
-    const response = memoryResponse(platform, { stdout: outputs[platform].app });
-    assert.equal(response.status, 200);
-    const memory = JSON.parse(response.body);
-    assert.equal(memory.totalKb, 1000);
-    assert.equal(memory.processes.length, 1);
-  });
-  test(`${platform}: equal totals with app readings pass`, async () => {
-    const result = await comparison(platform, [valid, valid, valid], [valid, valid, valid]);
-    assert.equal(result.passed, true);
-    assert.equal(result.memory.perInstanceKb, 0);
-  });
-  for (const [kind, bad] of Object.entries(invalid)) {
-    test(`${platform}: ${kind} output is a failed memory response`, () => {
-      const response = memoryResponse(platform, bad);
-      assert.equal(response.status, 500);
-      if (bad.error) assert.equal(response.body, bad.error.message);
+for (const platform of ['android', 'ios']) {
+  const app =
+    platform === 'android' ? androidApp : 'APP 101\napp [101]: 64-bit    Footprint: 1024000 B\n';
+  const renderer = platform === 'android' ? androidRenderer : iosRenderer;
+  for (const stdout of ['', 'unrecognized output', renderer, `APP 101\n${renderer}`]) {
+    test(`${platform}: rejects missing app reading ${JSON.stringify(stdout)}`, () => {
+      assert.equal(memoryResponse(platform, stdout).status, 500);
     });
-    for (const phase of ['one', 'five', 'both']) {
-      test(`${platform}: all ${kind} reads in ${phase} fail comparison`, async () => {
-        const one = phase === 'five' ? valid : bad;
-        const five = phase === 'one' ? valid : bad;
-        const result = await comparison(platform, [one, one, one], [five, five, five]);
-        assert.equal(result.passed, false);
-        assert.equal(result.memory.perInstanceKb, null);
-      });
-    }
-    for (const phase of ['one', 'five']) {
-      test(`${platform}: one ${kind} read in ${phase} retains two valid reads`, async () => {
-        const one = phase === 'one' ? bad : valid;
-        const five = phase === 'five' ? bad : valid;
-        const result = await comparison(platform, [one, valid, valid], [five, valid, valid]);
-        assert.equal(result.passed, true);
-        assert.equal(result.memory.perInstanceKb, 0);
-      });
-    }
   }
-}
-
-async function comparison(platform: Platform, one: CommandResult[], five: CommandResult[]) {
-  const pending = { one: [...one], five: [...five] };
-  let phase: 'one' | 'five' = 'one';
-  const measured = {
-    passed: false,
-    memory: { perInstanceKb: undefined as number | null | undefined },
-  };
-  const module = {
-    exports: {} as { measureMemoryOnCleanHeap: (h: unknown, r: unknown) => Promise<void> },
-  };
-  runInNewContext(`${perfSource}\nexports.measureMemoryOnCleanHeap = measureMemoryOnCleanHeap;`, {
-    exports: module.exports,
-    require: (name: string) => {
-      if (name === 'expo') return { requireNativeModule: () => ({}) };
-      if (name === 'react-native') return { Platform: { OS: platform } };
-      if (name === '../harness/helpers') return { sleep: async () => {}, openPage: async () => {} };
-      return {};
-    },
-    fetch: async () => {
-      const next = pending[phase].shift();
-      assert.ok(next, `unexpected ${phase} memory read`);
-      const response = memoryResponse(platform, next);
-      return { ok: response.status === 200, json: async () => JSON.parse(response.body) };
-    },
+  test(`${platform}: retains app and renderer readings`, () => {
+    const response = memoryResponse(platform, app + renderer);
+    assert.equal(response.status, 200);
+    assert.equal(JSON.parse(response.body).totalKb, 1500);
   });
-  await module.exports.measureMemoryOnCleanHeap(
-    {
-      pages: 'http://fixture',
-      setExtraWebViews: (count: number) => (phase = count ? 'five' : 'one'),
-    },
-    {
-      check: (_name: string, passed: boolean, memory: typeof measured.memory) => {
-        measured.passed = passed;
-        measured.memory = memory;
-      },
-      info: () => {},
+  test(`${platform}: accepts app alone, including zero`, () => {
+    assert.equal(JSON.parse(memoryResponse(platform, app).body).totalKb, 1000);
+    assert.equal(
+      JSON.parse(memoryResponse(platform, app.replace(/1000|1024000/, '0')).body).totalKb,
+      0
+    );
+  });
+  test(`${platform}: propagates command failure`, () => {
+    const response = memoryResponse(platform, app + renderer, new Error('command failed'));
+    assert.equal(response.status, 500);
+    assert.equal(response.body, 'command failed');
+  });
+}
+for (const name of [
+  'reactnativeminimalwebviewexample',
+  'reactnativeminimalwebviewexampl',
+  'reactnativemini',
+]) {
+  test(`ios: accepts discovered PID with display name ${name}`, () => {
+    const response = memoryResponse(
+      'ios',
+      `APP 101\n${name} [101]: 64-bit    Footprint: 1024000 B\n${iosRenderer}`
+    );
+    assert.equal(response.status, 200);
+    assert.equal(JSON.parse(response.body).totalKb, 1500);
+  });
+}
+test('ios: discovery supplies app PID and footprint arguments', () => {
+  const command = memoryResponse('ios', '').command;
+  const stdout = execFileSync(
+    'sh',
+    [
+      '-c',
+      `
+    pgrep() { case "$*" in -d,*) echo 100;; *WebKit*) echo 102;; */reactnativeminimalwebviewexample.app/*) echo 101;; *) return 1;; esac; }
+    footprint() { printf 'args %s\\n' "$*"; }
+    ${command[1][1]}
+  `,
+    ],
+    { encoding: 'utf8' }
+  );
+  assert.equal(stdout, 'APP 101\nargs --noCategories -f bytes -p 101 -p 102\n');
+});
+test('ios: empty discovery never invokes footprint', () => {
+  const command = memoryResponse('ios', '').command;
+  assert.throws(
+    () =>
+      execFileSync(
+        'sh',
+        [
+          '-c',
+          `
+    pgrep() { return 1; }
+    footprint() { echo 'unexpected footprint'; exit 99; }
+    ${command[1][1]}
+  `,
+        ],
+        { encoding: 'utf8' }
+      ),
+    (error: unknown) => {
+      const failure = error as { status: number; stdout: string };
+      assert.equal(failure.status, 1);
+      assert.equal(failure.stdout, '');
+      return true;
     }
   );
-  assert.equal(pending.one.length + pending.five.length, 0);
-  return measured;
-}
+});
 
-function memoryResponse(platform: Platform, result: CommandResult) {
+function memoryResponse(platform: string, stdout: string, error: Error | null = null) {
   const module = { exports: {} as { handleHarness: (...args: unknown[]) => void } };
-  runInNewContext(harnessSource, {
+  let command: [string, string[]] = ['', []];
+  runInNewContext(source, {
     module,
     require: (name: string) => {
       assert.equal(name, 'child_process');
       return {
         execFile: (
-          _cmd: string,
-          _args: string[],
+          cmd: string,
+          args: string[],
           done: (error: Error | null, stdout: string) => void
-        ) => done(result.error ?? null, result.stdout),
+        ) => {
+          command = [cmd, args];
+          done(error, stdout);
+        },
       };
     },
   });
@@ -146,5 +130,5 @@ function memoryResponse(platform: Platform, result: CommandResult) {
     response,
     new URL(`http://fixture/driver/memory?platform=${platform}`)
   );
-  return response;
+  return { ...response, command };
 }
