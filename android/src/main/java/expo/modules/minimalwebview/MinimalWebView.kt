@@ -212,7 +212,7 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
 
   internal fun load(url: String) {
     crashTimes.clear()
-    if (recovering) pendingLoad = url else webView.loadUrl(url)
+    if (recovering) pendingLoad = url else if (hasWebView) webView.loadUrl(url)
   }
 
   private fun loadAgain() {
@@ -300,8 +300,10 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
     stateChanged()
   }
 
-  internal fun evaluate(script: String, onResult: (Result<String>) -> Unit) =
-    if (recovering) onResult(Result.failure(EvaluateError("unavailable", RECOVERING))) else scripts.evaluate(script, onResult)
+  internal fun evaluate(script: String, onResult: (Result<String>) -> Unit) {
+    val unavailable = unavailableReason
+    if (unavailable != null) onResult(Result.failure(EvaluateError("unavailable", unavailable))) else scripts.evaluate(script, onResult)
+  }
 
   internal fun processGone(cause: String, at: Long) {
     if (destroyed) return
@@ -323,6 +325,12 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
   }
 
   internal val recovering get() = pendingRecovery != null
+
+  internal val unavailableReason get() = when {
+    recovering -> RECOVERING
+    !hasWebView -> "the WebView has not been created"
+    else -> null
+  }
 
   // Also on attach: dispatchAttachedToWindow calls this unless the window is GONE.
   override fun onWindowVisibilityChanged(visibility: Int) {
@@ -390,7 +398,7 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
   private val loadingFlipped get() = loading != lastEmitted?.get("loading")
 
   private fun emitState() {
-    if (destroyed) return
+    if (destroyed || !hasWebView) return
     val (back, forward) = if (recovering) {
       (lastEmitted?.get("canGoBack") ?: false) to (lastEmitted?.get("canGoForward") ?: false)
     } else {

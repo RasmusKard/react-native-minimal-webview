@@ -1178,8 +1178,10 @@ export interface WebViewProps extends Omit<ViewProps, 'children'> {
  * - After an unmount, the navigation methods do nothing and the four promise methods reject with `unavailable`.
  * - When the WebView unmounts while they are pending, the four reject with `navigated`, and a waiting `load` does
  *   nothing.
- * - Just after mount, the four and `load` wait up to about a second for the view, then the four reject with
- *   `unavailable` and `load` does nothing. In the background they don't wait.
+ * - Just after mount, the four and `load` wait up to about a second for React Native to register the view. Then the
+ *   four reject with `unavailable` and `load` does nothing. In the background they don't wait.
+ * - If Android {@link WebViewProps.onError | can't create the WebView}, {@link WebViewRef.reload | reload()} retries
+ *   creation. Until it succeeds, the other navigation methods do nothing and the four reject with `unavailable`.
  * @sortStrategy source-order
  * @group WebView
  */

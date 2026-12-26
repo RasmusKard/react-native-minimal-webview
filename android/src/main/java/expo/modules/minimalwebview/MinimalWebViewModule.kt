@@ -174,7 +174,7 @@ private fun warmUp(context: Context) {
 }
 
 private fun live(view: MinimalWebView, action: (WebView) -> Unit) {
-  if (!view.recovering) action(view.webView)
+  if (view.unavailableReason == null) action(view.webView)
 }
 
 private fun hook(view: MinimalWebView, name: String, method: String, args: String, promise: Promise) = native(view, promise) {
@@ -191,9 +191,10 @@ private fun hook(view: MinimalWebView, name: String, method: String, args: Strin
   }
 }
 
-private inline fun native(view: MinimalWebView, promise: Promise, body: () -> Unit) =
-  if (view.recovering) {
-    promise.reject("unavailable", RECOVERING, null)
+private inline fun native(view: MinimalWebView, promise: Promise, body: () -> Unit) {
+  val unavailable = view.unavailableReason
+  if (unavailable != null) {
+    promise.reject("unavailable", unavailable, null)
   } else {
     try {
       body()
@@ -201,6 +202,7 @@ private inline fun native(view: MinimalWebView, promise: Promise, body: () -> Un
       promise.reject((e as? PlatformException)?.code ?: "native_error", e.message, e)
     }
   }
+}
 
 /** Nested maps and lists, with JSON null as null and every number a Double, as Expo converts a JS value. */
 private fun JSONObject.toMap(): Map<String, Any?> = keys().asSequence().associateWith { fromJson(get(it)) }
