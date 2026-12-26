@@ -42,7 +42,9 @@ internal class Downloads(private val owner: MinimalWebView) {
     val name = safeName(URLUtilCompat.guessFileName(download.url, download.contentDisposition.ifEmpty { null }, download.mimeType))
     when {
       download.url.startsWith("blob:") -> readBlob(download.url, name)
-      download.url.startsWith("data:") -> save(name, download.url) { file -> append(file, decodeDataUrl(download.url)) }
+      download.url.startsWith("data:") -> save(name, download.url) { file ->
+        file.outputStream().use { output -> writeDataUrl(download.url, output) }
+      }
       download.url.startsWith("http:") || download.url.startsWith("https:") -> {
         val cookies = profileOf(owner.webView)?.cookieManager ?: CookieManager.getInstance()
         save(name, download.url) { file -> fetchTo(download, file, cookies::getCookie, cookies::setCookie) }
@@ -135,21 +137,107 @@ internal class Downloads(private val owner: MinimalWebView) {
     private const val MAX_CHUNK_REPLY_CHARS = CHUNK_BYTES / 3 * 4 + 1024
     const val MAX_REDIRECTS = 20 // OkHttp's limit, which React Native's fetch uses
     const val TIMEOUT_MS = 30_000
+    const val DATA_SLICE_CHARS = 64 * 1024
     private val PERCENT_ESCAPE = Regex("%[0-9A-Fa-f]{2}")
 
     fun kind(error: Exception, fetched: Boolean) =
       if (fetched && error is IOException && error !is TooLarge) "network" else "data"
 
+    fun writeDataUrl(url: String, output: OutputStream, maxBytes: Long = MAX_BYTES): String {
+      val comma = url.indexOf(',')
+      require(comma >= 0) { "a data: URL without a comma" }
+      val header = url.substring(0, comma).removePrefix("data:")
+      var total = 0L
+      fun write(bytes: ByteArray) {
+        total += bytes.size
+        if (total > maxBytes) throw TooLarge()
+        output.write(bytes)
+      }
+      val base64 = if (header.endsWith(";base64", ignoreCase = true)) Base64Writer(::write) else null
+      var start = comma + 1
+      while (start < url.length) {
+        val end = dataSliceEnd(url, start)
+        val bytes = percentDecode(url.substring(start, end))
+        if (base64 == null) write(bytes) else base64.write(bytes)
+        start = end
+      }
+      base64?.finish()
+      return header.substringBefore(';').ifEmpty { "application/octet-stream" }
+    }
+
+    private fun dataSliceEnd(url: String, start: Int): Int {
+      var end = start + minOf(DATA_SLICE_CHARS, url.length - start)
+      if (end == url.length) return end
+      for (at in end - 2 until end) if (url[at] == '%') {
+        end = at
+        break
+      }
+      if (url[end - 1].isHighSurrogate()) end--
+      return end
+    }
+
+    private class Base64Writer(private val writeDecoded: (ByteArray) -> Unit) {
+      private val decoder = Base64.getMimeDecoder()
+      private val buffer = ByteArray(DATA_SLICE_CHARS)
+      private val paddedPrefix = "AA==".toByteArray(Charsets.US_ASCII)
+      private var used = 0
+      private var padding = false
+
+      fun write(bytes: ByteArray) {
+        var at = 0
+        while (at < bytes.size && !padding) {
+          val byte = bytes[at++]
+          if (isAlphabet(byte)) {
+            buffer[used++] = byte
+            if (used == buffer.size) flush(used)
+          } else if (byte == '='.code.toByte()) {
+            flush(used / 4 * 4)
+            buffer[used++] = byte
+            padding = true
+            if (used != 3) flush(used)
+          }
+        }
+        if (padding) writeEnding(bytes, at)
+      }
+
+      fun finish() = flush(used)
+
+      private fun writeEnding(bytes: ByteArray, start: Int) {
+        var at = start
+        if (used > 0 && at < bytes.size) {
+          buffer[used++] = bytes[at++]
+          flush(used)
+        }
+        if (used == 0 && at < bytes.size) {
+          val tail = ByteArray(paddedPrefix.size + bytes.size - at)
+          paddedPrefix.copyInto(tail)
+          bytes.copyInto(tail, paddedPrefix.size, at)
+          decoder.decode(tail)
+        }
+      }
+
+      private fun isAlphabet(byte: Byte) = when (byte.toInt().toChar()) {
+        in 'A'..'Z', in 'a'..'z', in '0'..'9', '+', '/' -> true
+        else -> false
+      }
+
+      private fun flush(length: Int) {
+        if (length == 0) return
+        writeDecoded(decoder.decode(buffer.copyOf(length)))
+        buffer.copyInto(buffer, 0, length, used)
+        used -= length
+      }
+    }
+
     // As in a browser, the body is percent-decoded to bytes, base64 bodies too (encodeURIComponent of the base64 text),
     // and `;base64` matches in any case.
-    fun decodeDataUrl(url: String, maxBytes: Long = MAX_BYTES): Pair<ByteArray, String> {
+    fun decodeDataUrl(url: String): Pair<ByteArray, String> {
       val comma = url.indexOf(',')
       require(comma >= 0) { "a data: URL without a comma" }
       val header = url.substring(0, comma).removePrefix("data:")
       val body = percentDecode(url.substring(comma + 1))
       // The MIME decoder skips what isn't base64 (whitespace above all), as android.util.Base64 does.
       val bytes = if (header.endsWith(";base64", ignoreCase = true)) Base64.getMimeDecoder().decode(body) else body
-      if (bytes.size.toLong() > maxBytes) throw TooLarge()
       return bytes to header.substringBefore(';').ifEmpty { "application/octet-stream" }
     }
 
