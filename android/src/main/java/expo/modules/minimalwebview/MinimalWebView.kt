@@ -62,7 +62,7 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
   internal var pullToRefresh = false
     set(value) {
       field = value
-      refresher.layout.isEnabled = value
+      refresher.layout.isEnabled = value && hasWebView
     }
   internal var requestHandlers: Set<String> = emptySet()
   private var loadedSource: WebViewSource? = null
@@ -117,6 +117,8 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
     if (first) unused.forEach { warn("extension $it: its webViewFactory is not used, ${maker?.key}'s is") }
     // Some calls (WebViewCompat.setProfile) must come before anything else touches the WebView.
     hookContexts.forEach { it.hook.configure?.invoke(view, it) }
+    platformSettings.applyProfile(settings) { PlatformSettings.targets(view, "webView").orEmpty() }
+      .forEach { warn("android.${it.key}: ${it.reason}") }
     webViewCreated = true
     val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
     WebView.setWebContentsDebuggingEnabled(webContentsDebugging ?: debuggable)
@@ -165,6 +167,7 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
   }
 
   internal fun applyProps() {
+    platformSettings.observeProfile(settings)?.let { warn("android.${it.key}: ${it.reason}") }
     if (recovering) return
     if (hasWebView) {
       applySettings()
@@ -188,9 +191,10 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
   }
 
   private fun setUp() {
-    applySettings(force = true)
+    applySettings()
     // addView(view) alone would give the view WRAP_CONTENT, and Chromium then resolves CSS vh to 0.
     refresher.content.addView(webView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    refresher.layout.isEnabled = pullToRefresh
     // React Native ignores requestLayout.
     if (isLaidOut) measureAndLayout()
     hookContexts.forEach { it.hook.attach(webView, it) }
@@ -209,7 +213,7 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
 
   internal fun load(url: String) {
     crashTimes.clear()
-    if (recovering) pendingLoad = url else webView.loadUrl(url)
+    if (recovering) pendingLoad = url else if (hasWebView) webView.loadUrl(url)
   }
 
   private fun loadAgain() {
@@ -233,8 +237,8 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
 
   private val showingPost get() = source?.body != null && showsSource(source, committedUrl)
 
-  private fun applySettings(force: Boolean = false) {
-    platformSettings.apply(settings, force).forEach { warn("android.${it.key}: ${it.reason}") }
+  private fun applySettings() {
+    platformSettings.apply(settings).forEach { warn("android.${it.key}: ${it.reason}") }
   }
 
   internal fun warn(message: String) = emit("core", "warning", mapOf("message" to message))
@@ -297,8 +301,10 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
     stateChanged()
   }
 
-  internal fun evaluate(script: String, onResult: (Result<String>) -> Unit) =
-    if (recovering) onResult(Result.failure(EvaluateError("unavailable", RECOVERING))) else scripts.evaluate(script, onResult)
+  internal fun evaluate(script: String, onResult: (Result<String>) -> Unit) {
+    val unavailable = unavailableReason
+    if (unavailable != null) onResult(Result.failure(EvaluateError("unavailable", unavailable))) else scripts.evaluate(script, onResult)
+  }
 
   internal fun processGone(cause: String, at: Long) {
     if (destroyed) return
@@ -320,6 +326,12 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
   }
 
   internal val recovering get() = pendingRecovery != null
+
+  internal val unavailableReason get() = when {
+    recovering -> RECOVERING
+    !hasWebView -> "the WebView has not been created"
+    else -> null
+  }
 
   // Also on attach: dispatchAttachedToWindow calls this unless the window is GONE.
   override fun onWindowVisibilityChanged(visibility: Int) {
@@ -387,7 +399,7 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
   private val loadingFlipped get() = loading != lastEmitted?.get("loading")
 
   private fun emitState() {
-    if (destroyed) return
+    if (destroyed || !hasWebView) return
     val (back, forward) = if (recovering) {
       (lastEmitted?.get("canGoBack") ?: false) to (lastEmitted?.get("canGoForward") ?: false)
     } else {

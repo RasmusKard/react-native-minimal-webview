@@ -718,14 +718,14 @@ export type IOSSettings = {
  * up to `0xFFFFFFFF`, truncated, so an ARGB color such as `0xFF202020` works.
  *
  * A key with no public setter for the value's type, or one this device's WebView lacks, is skipped with a warning, so
- * nothing here can crash the app. Each key is set on the current WebView as soon as it changes, and again on a new one
- * after a renderer crash.
+ * nothing here can crash the app. All settings apply again on a new WebView after a renderer crash.
  *
  * A root's default keys are the package's, and yours go over them. A key the package doesn't set, such as
  * `overScrollMode`, keeps the platform's default.
  *
- * A key you remove goes back to the value it had before you first set it. One with no getter, such as
- * `geolocationEnabled`, keeps its value until the WebView is recreated, with a warning.
+ * Except for `webView.profile`, changes take effect at once and removing a key restores the value it had before you
+ * first set it. A key with no getter, such as `geolocationEnabled`, keeps its value until the WebView is recreated,
+ * with a warning.
  * @android
  * @see [Use a platform API](https://rasmuskard.github.io/react-native-minimal-webview/guides/platform-apis/)
  * @group Platform settings
@@ -750,6 +750,10 @@ export type AndroidSettings = {
    * [`WebView`](https://developer.android.com/reference/android/webkit/WebView) setters, static and inherited `View`
    * ones too, then [`WebViewCompat`](https://developer.android.com/reference/androidx/webkit/WebViewCompat) ones, then
    * `CookieManager`'s `acceptThirdPartyCookies`.
+   *
+   * Set `profile` at mount. Adding, changing or removing it later warns and is ignored. Even after a renderer crash,
+   * the WebView requests the profile you chose at mount. To switch profiles or return to the default, remount with a
+   * different React `key`. On a WebView without profile support, the default profile stays in use.
    *
    * `acceptThirdPartyCookies` is on by default. `webContentsDebuggingEnabled` is refused because it is process-wide.
    * Set it with {@link AndroidWebView.setWebContentsDebuggingEnabled}.
@@ -1174,8 +1178,10 @@ export interface WebViewProps extends Omit<ViewProps, 'children'> {
  * - After an unmount, the navigation methods do nothing and the four promise methods reject with `unavailable`.
  * - When the WebView unmounts while they are pending, the four reject with `navigated`, and a waiting `load` does
  *   nothing.
- * - Just after mount, the four and `load` wait up to about a second for the view, then the four reject with
- *   `unavailable` and `load` does nothing. In the background they don't wait.
+ * - Just after mount, the four and `load` wait up to about a second for React Native to register the view. Then the
+ *   four reject with `unavailable` and `load` does nothing. In the background they don't wait.
+ * - If Android {@link WebViewProps.onError | can't create the WebView}, {@link WebViewRef.reload | reload()} retries
+ *   creation. Until it succeeds, the other navigation methods do nothing and the four reject with `unavailable`.
  * @sortStrategy source-order
  * @group WebView
  */

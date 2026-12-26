@@ -22,6 +22,9 @@ internal class PlatformSettings(
 
   private val originals = mutableMapOf<SettingId, Any?>()
 
+  private var mountedProfile: Any? = UNSEEN
+  private var lastProfile: Any? = UNSEEN
+
   private data class SettingId(val root: String, val key: String) {
     override fun toString() = "$root.$key"
   }
@@ -30,11 +33,28 @@ internal class PlatformSettings(
 
   internal class Target(val cls: Class<*>, val receiver: Any?, val firstArgument: Any?)
 
-  fun apply(settings: Map<String, Any?>?, force: Boolean = false): List<Rejected> {
-    if (force) {
-      applied.clear()
-      originals.clear()
-    }
+  fun observeProfile(settings: Map<String, Any?>?): Rejected? {
+    val webView = settings?.get("webView") as? Map<*, *>
+    val value = if (webView?.containsKey("profile") == true) webView["profile"] else NONE
+    if (mountedProfile === UNSEEN) mountedProfile = value
+    if (lastProfile == value) return null
+    lastProfile = value
+    if (value == mountedProfile) return null
+    return Rejected(PROFILE.toString(), "the profile is fixed at mount: remount with a different React key to change it")
+  }
+
+  fun applyProfile(settings: Map<String, Any?>?, targets: () -> List<Target>): List<Rejected> {
+    applied.clear()
+    originals.clear()
+    if (mountedProfile === UNSEEN) observeProfile(settings)
+    val value = mountedProfile
+    if (value === NONE) return emptyList()
+    // AndroidX getProfile locks the WebView to that profile, so it cannot be read before setProfile.
+    val problem = if (value == null) "no public setter takes a null" else set(targets(), PROFILE.key, value)
+    return if (problem == null) emptyList() else listOf(Rejected(PROFILE.toString(), problem))
+  }
+
+  fun apply(settings: Map<String, Any?>?): List<Rejected> {
     val rejected = restore(removedFrom = settings.orEmpty()).toMutableList()
     for ((rootName, entries) in settings.orEmpty()) {
       val targets = settingsTargets(rootName)
@@ -45,7 +65,8 @@ internal class PlatformSettings(
       for ((k, value) in entries) {
         val key = k as? String ?: continue
         val id = SettingId(rootName, key)
-        if (applied.containsKey(id) && applied[id] == value) continue
+        if (id == PROFILE) continue
+        if (applied.getOrDefault(id, NONE) == value) continue
         applied[id] = value
         val problem = write(targets, id, value) ?: continue
         rejected += Rejected(id.toString(), problem)
@@ -121,7 +142,9 @@ internal class PlatformSettings(
     }
 
   internal companion object {
+    private val UNSEEN = Any()
     private val NONE = Any()
+    private val PROFILE = SettingId("webView", "profile")
 
     private fun setterOf(key: String) = "set" + key.replaceFirstChar { it.uppercaseChar() }
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.4.2](https://github.com/RasmusKard/react-native-minimal-webview/compare/react-native-minimal-webview-v1.4.1...react-native-minimal-webview-v1.4.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* Cap Android inline downloads while decoding ([cb3f180](https://github.com/RasmusKard/react-native-minimal-webview/commit/cb3f180387322d7ca860364d08311e0e0ef37ca2))
+* Guard commands after Android WebView creation fails ([#405](https://github.com/RasmusKard/react-native-minimal-webview/issues/405)) ([407e4c1](https://github.com/RasmusKard/react-native-minimal-webview/commit/407e4c10ff6130da2d276daad63946bf935a4b56))
+* Keep the mounted Android profile during recovery ([#411](https://github.com/RasmusKard/react-native-minimal-webview/issues/411)) ([4740b81](https://github.com/RasmusKard/react-native-minimal-webview/commit/4740b819548f10debf2f26f1d5cfa03274768b9c))
+* Reject invalid origin ports and IPv6 hosts ([83e1287](https://github.com/RasmusKard/react-native-minimal-webview/commit/83e1287e8c928a336e1bde796a87495d3506957f))
+* Reject memory samples without the app process ([44121e7](https://github.com/RasmusKard/react-native-minimal-webview/commit/44121e7653f46e8a56a1c98f28269c1c68a1606d))
+* Select the Android profile before the first load ([#403](https://github.com/RasmusKard/react-native-minimal-webview/issues/403)) ([53bdf89](https://github.com/RasmusKard/react-native-minimal-webview/commit/53bdf89510ae267b0a32742880c0cfbd7daa9fe7))
+* Snapshot queued bridge payloads ([0ad1104](https://github.com/RasmusKard/react-native-minimal-webview/commit/0ad110463fc5ee4766065370184e272b5994941a))
+* Wait for an Android WebView before enabling refresh ([#404](https://github.com/RasmusKard/react-native-minimal-webview/issues/404)) ([ab23071](https://github.com/RasmusKard/react-native-minimal-webview/commit/ab2307112ebc48a474565686047e7ffd7d82ddd1))
+
 ## [1.4.1](https://github.com/RasmusKard/react-native-minimal-webview/compare/react-native-minimal-webview-v1.4.0...react-native-minimal-webview-v1.4.1) (2026-12-11)
 
 
