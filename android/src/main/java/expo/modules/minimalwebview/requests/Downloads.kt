@@ -142,13 +142,14 @@ internal class Downloads(private val owner: MinimalWebView) {
 
     // As in a browser, the body is percent-decoded to bytes, base64 bodies too (encodeURIComponent of the base64 text),
     // and `;base64` matches in any case.
-    fun decodeDataUrl(url: String): Pair<ByteArray, String> {
+    fun decodeDataUrl(url: String, maxBytes: Long = MAX_BYTES): Pair<ByteArray, String> {
       val comma = url.indexOf(',')
       require(comma >= 0) { "a data: URL without a comma" }
       val header = url.substring(0, comma).removePrefix("data:")
       val body = percentDecode(url.substring(comma + 1))
       // The MIME decoder skips what isn't base64 (whitespace above all), as android.util.Base64 does.
       val bytes = if (header.endsWith(";base64", ignoreCase = true)) Base64.getMimeDecoder().decode(body) else body
+      if (bytes.size.toLong() > maxBytes) throw TooLarge()
       return bytes to header.substringBefore(';').ifEmpty { "application/octet-stream" }
     }
 

@@ -14,6 +14,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
 import java.net.URL
+import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
@@ -130,6 +131,23 @@ class DownloadsTest {
       val (decodedBytes, decodedType) = Downloads.decodeDataUrl(url)
       assertArrayEquals(url, bytes, decodedBytes)
       assertEquals(url, type, decodedType)
+    }
+  }
+
+  @Test
+  fun capsDataUrlsByDecodedBytesForPercentEncodingAndBase64() {
+    val bytes = byteArrayOf(0, 0xFB.toByte(), 0xFF.toByte(), 0x7F)
+    for (url in listOf(
+      "data:application/octet-stream,%00%FB%FF%7F",
+      "data:application/octet-stream;base64," + Base64.getEncoder().encodeToString(bytes)
+    )) {
+      val (decoded, type) = Downloads.decodeDataUrl(url, bytes.size.toLong())
+      assertArrayEquals(url, bytes, decoded)
+      assertEquals("application/octet-stream", type)
+      val error = assertThrows(url, TooLarge::class.java) {
+        Downloads.decodeDataUrl(url, bytes.size - 1L)
+      }
+      assertEquals("data", Downloads.kind(error, fetched = false))
     }
   }
 
