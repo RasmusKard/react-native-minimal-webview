@@ -404,6 +404,21 @@ describe('createBridge', () => {
     await expect(call).resolves.toBe('answer');
   });
 
+  it.each([
+    ['1e400', Infinity],
+    ['-0', -0],
+  ] as const)('preserves raw JSON %s in queued calls and events', async (text, value) => {
+    const { bridge, sent, fromPage } = setup(0);
+    const payload = (JSON as typeof JSON & { rawJSON(value: string): unknown }).rawJSON(text);
+    const call = bridge.call('raw', payload);
+    bridge.emit('raw', payload);
+    fromPage({ kind: 'ready' });
+    expect(sent).toHaveLength(2);
+    for (const message of sent) expect(message).toMatchObject({ params: value });
+    fromPage({ id: sent[0]?.id, kind: 'result', value: 'answer' });
+    await expect(call).resolves.toBe('answer');
+  });
+
   it('rejects only the oldest queued call with unavailable when the queue is full', async () => {
     const { bridge, sent, fromPage } = setup(0);
     const first = bridge.call('first');
@@ -417,6 +432,22 @@ describe('createBridge', () => {
 });
 
 describe('createBridge document token', () => {
+  it.each(['', 'quoted"token', 'back\\slash', 'page"\\token'])(
+    'escapes a queued message document token %j',
+    async (doc) => {
+      const { bridge, sent, fromPage } = setup(0);
+      const call = bridge.call('queued', { nested: { value: 1 } });
+      bridge.emit('queued', 2);
+      fromPage({ kind: 'ready', doc });
+      expect(sent).toEqual([
+        { id: 'n1', kind: 'call', method: 'queued', params: { nested: { value: 1 } }, doc },
+        { kind: 'event', event: 'queued', params: 2, doc },
+      ]);
+      fromPage({ id: sent[0]?.id, kind: 'result', value: 'answer', doc });
+      await expect(call).resolves.toBe('answer');
+    }
+  );
+
   it("sends to the document that said ready, and answers a page's call with that caller's token", async () => {
     const { bridge, sent, fromPage, connection } = setup();
     bridge.handle('echo', (params) => params);
