@@ -3,7 +3,7 @@
   "extends": [
     "config:recommended",
     ":semanticCommitTypeAll(chore)",
-    "github>RasmusKard/renovate-config-expo//sdk-58/default#0b53327697f5a35bfe8722b915727a57b5c7cbc3" // v1.0.3
+    "github>RasmusKard/renovate-config-expo//sdk-58/default#v1.0.4" // v1.0.3
   ],
   "commitMessageLowerCase": "never",
   "packageRules": [
