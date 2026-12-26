@@ -67,13 +67,23 @@ export async function ua(h: Harness, r: Reporter) {
     await tapLink(h, r, second);
     r.check(
       'a tapped link adds a history entry',
-      await happens(waitFor(h, (s) => s.url === second && idle(s) && s.canGoBack)),
+      await happens(
+        waitFor(
+          h,
+          (s) => s.url === second && idle(s) && s.canGoBack === true && s.canGoForward === false
+        )
+      ),
       h.state()
     );
     h.ref.current?.goBack();
     r.check(
       'goBack returns to the first page, the only entry before it',
-      await happens(waitFor(h, (s) => s.url === first && idle(s) && !s.canGoBack)),
+      await happens(
+        waitFor(
+          h,
+          (s) => s.url === first && idle(s) && s.canGoBack === false && s.canGoForward === true
+        )
+      ),
       h.state()
     );
     const reloadsOnce = async (act: () => unknown) => {
