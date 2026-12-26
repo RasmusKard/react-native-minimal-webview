@@ -117,6 +117,8 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
     if (first) unused.forEach { warn("extension $it: its webViewFactory is not used, ${maker?.key}'s is") }
     // Some calls (WebViewCompat.setProfile) must come before anything else touches the WebView.
     hookContexts.forEach { it.hook.configure?.invoke(view, it) }
+    platformSettings.applyProfile(settings) { PlatformSettings.targets(view, "webView").orEmpty() }
+      .forEach { warn("android.${it.key}: ${it.reason}") }
     webViewCreated = true
     val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
     WebView.setWebContentsDebuggingEnabled(webContentsDebugging ?: debuggable)
@@ -188,7 +190,7 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
   }
 
   private fun setUp() {
-    applySettings(force = true)
+    applySettings()
     // addView(view) alone would give the view WRAP_CONTENT, and Chromium then resolves CSS vh to 0.
     refresher.content.addView(webView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     // React Native ignores requestLayout.
@@ -233,8 +235,8 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
 
   private val showingPost get() = source?.body != null && showsSource(source, committedUrl)
 
-  private fun applySettings(force: Boolean = false) {
-    platformSettings.apply(settings, force).forEach { warn("android.${it.key}: ${it.reason}") }
+  private fun applySettings() {
+    platformSettings.apply(settings).forEach { warn("android.${it.key}: ${it.reason}") }
   }
 
   internal fun warn(message: String) = emit("core", "warning", mapOf("message" to message))

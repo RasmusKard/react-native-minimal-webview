@@ -30,11 +30,22 @@ internal class PlatformSettings(
 
   internal class Target(val cls: Class<*>, val receiver: Any?, val firstArgument: Any?)
 
-  fun apply(settings: Map<String, Any?>?, force: Boolean = false): List<Rejected> {
-    if (force) {
-      applied.clear()
-      originals.clear()
-    }
+  fun applyProfile(settings: Map<String, Any?>?, targets: () -> List<Target>): List<Rejected> {
+    applied.clear()
+    originals.clear()
+    val webView = settings?.get("webView") as? Map<*, *> ?: return emptyList()
+    if (!webView.containsKey("profile")) return emptyList()
+    val id = PROFILE
+    val value = webView["profile"]
+    applied[id] = value
+    // AndroidX getProfile locks the WebView to that profile, so it cannot be read before setProfile.
+    val problem = if (value == null) "no public setter takes a null" else set(targets(), id.key, value)
+    if (problem != null) return listOf(Rejected(id.toString(), problem))
+    originals[id] = NONE
+    return emptyList()
+  }
+
+  fun apply(settings: Map<String, Any?>?): List<Rejected> {
     val rejected = restore(removedFrom = settings.orEmpty()).toMutableList()
     for ((rootName, entries) in settings.orEmpty()) {
       val targets = settingsTargets(rootName)
@@ -59,6 +70,7 @@ internal class PlatformSettings(
     if (rootName in listOf("settings", "webView")) targets(rootName) else null
 
   private fun write(targets: List<Target>, id: SettingId, value: Any?): String? {
+    if (id == PROFILE && value == null) return "no public setter takes a null"
     refusal(setterOf(id.key), listOf(value))?.let { return it }
     if (id in originals) return set(targets, id.key, value)
     return set(targets, id.key, value) {
@@ -75,7 +87,9 @@ internal class PlatformSettings(
       if (id !in originals) return@mapNotNull null
       val original = originals.remove(id)
       val (rootName, key) = id
-      val problem = if (original === NONE) {
+      val problem = if (id == PROFILE) {
+        "removed, but a selected profile cannot be changed: it keeps its value until the WebView is recreated"
+      } else if (original === NONE) {
         "removed, but it has no getter to restore it from: it keeps its value until the WebView is recreated"
       } else {
         set(targets(rootName).orEmpty(), key, original)?.let { "removed, but restoring it failed: $it" }
@@ -122,6 +136,7 @@ internal class PlatformSettings(
 
   internal companion object {
     private val NONE = Any()
+    private val PROFILE = SettingId("webView", "profile")
 
     private fun setterOf(key: String) = "set" + key.replaceFirstChar { it.uppercaseChar() }
 
