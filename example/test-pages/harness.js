@@ -69,6 +69,7 @@ function answerWhen(res, get, ms) {
 /** @type {Map<string, string>} */
 const perfSamplesByRun = new Map();
 const APP_ID = 'expo.modules.minimalwebview.example';
+const IOS_APP_NAME = 'reactnativeminimalwebviewexample';
 
 /**
  * Gives `then` the request's JSON body and ends the response; a body that isn't JSON gets a 400.
@@ -196,7 +197,14 @@ const ROUTES = {
             'sh',
             [
               '-c',
-              `footprint --noCategories -f bytes $(pgrep -P "$(${simulatorLaunchd(platform)})" -f '/reactnativeminimalwebviewexample.app/|com.apple.WebKit' | sed 's/^/-p /')`,
+              `parent="$(${simulatorLaunchd(platform)})"
+app="$(pgrep -P "$parent" -f '/${IOS_APP_NAME}.app/')"
+renderers="$(pgrep -P "$parent" -f 'com.apple.WebKit')"
+set --
+for p in $app $renderers; do set -- "$@" -p "$p"; done
+[ "$#" -gt 0 ] || exit 1
+for p in $app; do echo "APP $p"; done
+footprint --noCategories -f bytes "$@"`,
             ],
           ];
     execFile(cmd, args, (error, stdout) => {
@@ -214,6 +222,9 @@ const ROUTES = {
         ))
           processes.push({ pid: Number(pid), name, kb: Math.round(Number(bytes) / 1024) });
       }
+      const appPids = new Set([...stdout.matchAll(/^APP (\d+)$/gm)].map(([, pid]) => Number(pid)));
+      if (!processes.some((p) => (platform === 'android' ? p.name === APP_ID : appPids.has(p.pid))))
+        return res.writeHead(500).end('app memory reading missing');
       const totalKb = processes.reduce((sum, p) => sum + p.kb, 0);
       res.end(JSON.stringify({ totalKb, processes }));
     });
