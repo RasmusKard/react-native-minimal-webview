@@ -172,19 +172,23 @@ class PlatformSettingsTest {
     assertEquals("null", PlatformSettings.toJson(null))
   }
 
-  private class ProfileView {
+  private class ProfileView(private val supported: Boolean = true) {
     var selected = "Default"
     var locked = false
-    var writes = 0
+    val attempts = mutableListOf<String>()
+    val writes get() = attempts.size
+    var zoom = 100
+    fun targets() = listOf(Target(ProfileView::class.java, this, null))
     fun getProfile(): String {
       locked = true
       return selected
     }
     fun setProfile(value: String) {
+      attempts += value
+      if (!supported) throw UnsupportedOperationException()
       check(!locked) { "profile was accessed before selection" }
-      check(writes == 0) { "profile already selected" }
+      check(writes == 1) { "profile already selected" }
       selected = value
-      writes++
     }
   }
 
@@ -204,6 +208,36 @@ class PlatformSettingsTest {
     }
   }
 
+  private fun profile(name: String?) = mapOf("webView" to mapOf("profile" to name))
+
+  @Test
+  fun keepsTheMountedProfileAfterAChange() = checkReplacement(profile("account-a"), profile("account-b"), "account-a")
+
+  @Test
+  fun keepsTheMountedProfileAfterRemoval() = checkReplacement(profile("account-a"), null, "account-a")
+
+  @Test
+  fun keepsTheMountedDefaultProfile() = checkReplacement(null, profile("account-a"), "Default")
+
+  private fun checkReplacement(initial: Map<String, Any?>?, update: Map<String, Any?>?, expected: String) {
+    var view = ProfileView()
+    fun targets() = listOf(Target(ProfileView::class.java, view, null))
+    val settings = PlatformSettings { if (it == "webView") targets() else null }
+    assertEquals(emptyList<Any>(), settings.applyProfile(initial) { targets() })
+    assertEquals(emptyList<Any>(), settings.apply(initial))
+    settings.apply(update)
+    assertEquals(expected, view.selected)
+
+    view = ProfileView()
+    var requests = 0
+    assertEquals(emptyList<Any>(), settings.applyProfile(update) { requests++; targets() })
+    assertEquals(emptyList<Any>(), settings.apply(update))
+    assertEquals(expected, view.selected)
+    assertEquals(if (initial == null) 0 else 1, view.writes)
+    assertEquals(view.writes, requests)
+    assertEquals(false, view.locked)
+  }
+
   @Test
   fun leavesTheDefaultProfileUntouchedWhenOmitted() {
     val view = ProfileView()
@@ -219,38 +253,115 @@ class PlatformSettingsTest {
     assertEquals(false, view.locked)
   }
 
+  private val changedProfile = PlatformSettings.Rejected(
+    "webView.profile", "the profile is fixed at mount: remount with a different React key to change it"
+  )
+
   @Test
-  fun rejectsANullProfileWithoutReadingOrSelectingIt() {
-    val view = ProfileView()
-    val targets = listOf(Target(ProfileView::class.java, view, null))
-    val settings = PlatformSettings { if (it == "webView") targets else null }
-    val props = mapOf("webView" to mapOf("profile" to null))
-    val rejected = listOf(PlatformSettings.Rejected("webView.profile", "no public setter takes a null"))
-    assertEquals(rejected, settings.applyProfile(props) { error("profile targets were requested") })
-    assertEquals(emptyList<Any>(), settings.apply(props))
-    assertEquals("Default", view.selected)
-    assertEquals(0, view.writes)
-    assertEquals(false, view.locked)
-    settings.apply(null)
-    assertEquals(rejected, settings.apply(props))
-    assertEquals("Default", view.selected)
-    assertEquals(0, view.writes)
-    assertEquals(false, view.locked)
-    settings.applyProfile(mapOf("webView" to mapOf("profile" to "account-a"))) { targets }
-    assertEquals(rejected, settings.apply(props))
-    assertEquals("account-a", view.selected)
-    assertEquals(1, view.writes)
-    assertEquals(false, view.locked)
+  fun warnsOnChangesWithoutReadingOrWritingTheLiveProfile() {
+    val a = profile("account-a")
+    val b = profile("account-b")
+    for ((initial, update) in listOf(a to b, a to null, null to a, a to profile(null))) {
+      var view = ProfileView()
+      val settings = PlatformSettings { view.targets() }
+      val expected = if (initial == null) emptyList() else listOf("account-a")
+      assertEquals(null, settings.observeProfile(initial))
+      assertEquals(emptyList<Any>(), settings.applyProfile(initial) { view.targets() })
+      assertEquals(changedProfile, settings.observeProfile(update))
+      assertEquals(null, settings.observeProfile(update))
+      assertEquals(emptyList<Any>(), settings.apply(update))
+      assertEquals(expected, view.attempts)
+      assertEquals(false, view.locked)
+
+      view = ProfileView()
+      assertEquals(emptyList<Any>(), settings.applyProfile(update) { view.targets() })
+      assertEquals(emptyList<Any>(), settings.apply(update))
+      assertEquals(expected, view.attempts)
+      assertEquals(false, view.locked)
+      assertEquals(null, settings.observeProfile(update))
+      assertEquals(null, settings.observeProfile(initial))
+      assertEquals(changedProfile, settings.observeProfile(update))
+    }
   }
 
   @Test
-  fun explainsWhyARemovedProfileCannotBeRestored() {
+  fun keepsTheFirstRequestEvenIfCreationWasDelayed() {
     val view = ProfileView()
-    val targets = listOf(Target(ProfileView::class.java, view, null))
-    val settings = PlatformSettings { if (it == "webView") targets else null }
-    settings.applyProfile(mapOf("webView" to mapOf("profile" to "account-a"))) { targets }
-    val reason = "removed, but a selected profile cannot be changed: it keeps its value until the WebView is recreated"
-    assertEquals(listOf(PlatformSettings.Rejected("webView.profile", reason)), settings.apply(null))
+    val settings = PlatformSettings { view.targets() }
+    val b = profile("account-b")
+    assertEquals(null, settings.observeProfile(profile("account-a")))
+    assertEquals(changedProfile, settings.observeProfile(b))
+    assertEquals(emptyList<Any>(), settings.applyProfile(b) { view.targets() })
+    assertEquals(emptyList<Any>(), settings.apply(b))
+    assertEquals(listOf("account-a"), view.attempts)
+    assertEquals(changedProfile, settings.observeProfile(profile("account-c")))
+  }
+
+  @Test
+  fun retriesOnlyTheOriginalProfileWhenSelectionFailed() {
+    var view = ProfileView(supported = false)
+    val settings = PlatformSettings { view.targets() }
+    val a = profile("account-a")
+    val b = profile("account-b")
+    val unsupported = listOf(PlatformSettings.Rejected("webView.profile", "not supported by this WebView"))
+    assertEquals(unsupported, settings.applyProfile(a) { view.targets() })
+    assertEquals(changedProfile, settings.observeProfile(b))
+    assertEquals(emptyList<Any>(), settings.apply(b))
+    assertEquals(listOf("account-a"), view.attempts)
+    view = ProfileView(supported = false)
+    assertEquals(unsupported, settings.applyProfile(b) { view.targets() })
+    assertEquals(listOf("account-a"), view.attempts)
+    view = ProfileView()
+    assertEquals(emptyList<Any>(), settings.applyProfile(b) { view.targets() })
+    assertEquals("account-a", view.selected)
+
+    val remounted = ProfileView()
+    val fresh = PlatformSettings { remounted.targets() }
+    assertEquals(emptyList<Any>(), fresh.applyProfile(b) { remounted.targets() })
+    assertEquals(listOf("account-b"), remounted.attempts)
+  }
+
+  @Test
+  fun rejectsANullProfileWithoutReadingOrSelectingIt() {
+    val view = ProfileView()
+    val settings = PlatformSettings { view.targets() }
+    val props = profile(null)
+    val rejected = listOf(PlatformSettings.Rejected("webView.profile", "no public setter takes a null"))
+    assertEquals(rejected, settings.applyProfile(props) { error("profile targets were requested") })
+    assertEquals(emptyList<Any>(), settings.apply(props))
+    assertEquals(emptyList<Any>(), settings.apply(null))
+    assertEquals(emptyList<Any>(), settings.apply(props))
+    val a = profile("account-a")
+    assertEquals(changedProfile, settings.observeProfile(a))
+    assertEquals(rejected, settings.applyProfile(a) { error("profile targets were requested") })
+    assertEquals("Default", view.selected)
+    assertEquals(0, view.writes)
+    assertEquals(false, view.locked)
+    val fresh = PlatformSettings { view.targets() }
+    assertEquals(emptyList<Any>(), fresh.applyProfile(a) { view.targets() })
+    assertEquals(listOf("account-a"), view.attempts)
+  }
+
+  @Test
+  fun stillAppliesAndRestoresOtherWebViewSettingsOnEachView() {
+    var view = ProfileView()
+    val settings = PlatformSettings { view.targets() }
+    val change = mapOf("webView" to mapOf("profile" to "account-b", "zoom" to 125))
+    val initial = profile("account-a")
+    settings.applyProfile(initial) { view.targets() }
+    assertEquals(changedProfile, settings.observeProfile(change))
+    fun checkZoom(original: Int) {
+      assertEquals(emptyList<Any>(), settings.apply(change))
+      assertEquals(125, view.zoom)
+      assertEquals(emptyList<Any>(), settings.apply(profile("account-b")))
+      assertEquals(original, view.zoom)
+      assertEquals(listOf("account-a"), view.attempts)
+    }
+    checkZoom(100)
+    settings.apply(change)
+    view = ProfileView().apply { zoom = 110 }
+    settings.applyProfile(change) { view.targets() }
+    checkZoom(110)
   }
 
   private class Live {

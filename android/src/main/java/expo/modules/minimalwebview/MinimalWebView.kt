@@ -167,6 +167,7 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
   }
 
   internal fun applyProps() {
+    platformSettings.observeProfile(settings)?.let { warn("android.${it.key}: ${it.reason}") }
     if (recovering) return
     if (hasWebView) {
       applySettings()
