@@ -117,7 +117,7 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
     if (first) unused.forEach { warn("extension $it: its webViewFactory is not used, ${maker?.key}'s is") }
     // Some calls (WebViewCompat.setProfile) must come before anything else touches the WebView.
     hookContexts.forEach { it.hook.configure?.invoke(view, it) }
-    platformSettings.applyProfile(settings, PlatformSettings.targets(view, "webView").orEmpty())
+    platformSettings.applyProfile(settings) { PlatformSettings.targets(view, "webView").orEmpty() }
       .forEach { warn("android.${it.key}: ${it.reason}") }
     webViewCreated = true
     val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
