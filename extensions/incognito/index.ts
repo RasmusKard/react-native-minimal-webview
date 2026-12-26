@@ -9,9 +9,10 @@ import type { HookExtension } from 'react-native-minimal-webview';
  * `sharedCookies` still copies cookies in and out.
  *
  * On Android, it clears the cookies and HTTP cache of the WebView's profile and turns the cache off. That profile is
- * the app's, unless `android.webView.profile` names another, and the clear reaches the profile's other WebViews too.
- * Cookies set after that are kept, and so is the pages' own storage, such as `localStorage`. While the extension is on,
- * the WebView that replaces one whose renderer crashed clears them again.
+ * the app's, unless `android.webView.profile` names another. On a WebView without profile support, it is always the
+ * app's. The clear reaches the profile's other WebViews too. Cookies set after that are kept, and so is the pages' own
+ * storage, such as `localStorage`. While the extension is on, the WebView that replaces one whose renderer crashed
+ * clears them again.
  * @group Extensions
  */
 export const incognito = (): HookExtension => ({
