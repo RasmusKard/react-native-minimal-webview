@@ -152,6 +152,66 @@
     {
       "rule": "about:blank",
       "valid": false
+    },
+    {
+      "rule": "https://example.com:65535",
+      "valid": true
+    },
+    {
+      "rule": "https://[::1]:8080",
+      "valid": true
+    },
+    {
+      "rule": "https://[2001:db8:0:0:0:0:0:1]",
+      "valid": true
+    },
+    {
+      "rule": "https://[::ffff:255.0.2.1]",
+      "valid": true
+    },
+    {
+      "rule": "https://example.com:65536",
+      "valid": false
+    },
+    {
+      "rule": "https://[abcd]",
+      "valid": false
+    },
+    {
+      "rule": "https://[1:2:3::4:5::6:7:8]",
+      "valid": false
+    },
+    {
+      "rule": "https://[1:2:3:4:5:6:7]",
+      "valid": false
+    },
+    {
+      "rule": "https://[1:2:3:4:5:6:7:8:9]",
+      "valid": false
+    },
+    {
+      "rule": "https://[1:2:3:4:5:6:7::8]",
+      "valid": false
+    },
+    {
+      "rule": "https://[::ffff:256.0.2.1]",
+      "valid": false
+    },
+    {
+      "rule": "https://[::ffff:192.0.2]",
+      "valid": false
+    },
+    {
+      "rule": "https://[::ffff:192.0.2.1.1]",
+      "valid": false
+    },
+    {
+      "rule": "https://[::ffff:192.00.2.1]",
+      "valid": false
+    },
+    {
+      "rule": "https://[12345::1]",
+      "valid": false
     }
   ],
   "cases": [

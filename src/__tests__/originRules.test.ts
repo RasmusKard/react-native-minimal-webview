@@ -2,7 +2,7 @@ import { runInNewContext } from 'node:vm';
 
 import { CONNECTION, createBridge } from '../bridge/createBridge';
 import { matchesOrigin } from '../bridge/matchesOrigin';
-import { originForms } from '../bridge/origins';
+import { originForms, originGuard } from '../bridge/origins';
 import vectors from './vectors/origin-rules.json';
 
 const cases = vectors.cases.map((c) => [c.name, c] as const);
@@ -11,10 +11,16 @@ describe('origin rules (shared cases)', () => {
   const rules = (valid: boolean) =>
     vectors.validation.filter((v) => v.valid === valid).map((v) => v.rule);
   it.each(rules(true))('createBridge accepts %j', (rule) => {
-    expect(() => createBridge({ allowedOrigins: [rule] })).not.toThrow();
+    for (const allowedOrigins of [[rule], [rule, 'https://example.com']])
+      expect(() => createBridge({ allowedOrigins })).not.toThrow();
   });
   it.each(rules(false))('createBridge rejects %j', (rule) => {
-    expect(() => createBridge({ allowedOrigins: [rule] })).toThrow('invalid allowedOrigins');
+    for (const allowedOrigins of [[rule], [rule, 'https://example.com']]) {
+      expect(() => createBridge({ allowedOrigins })).toThrow('invalid allowedOrigins');
+      expect(() => originGuard('injectedScripts: invalid origins', allowedOrigins)).toThrow(
+        'injectedScripts: invalid origins'
+      );
+    }
   });
 
   it.each(cases)('the injected scripts guard: %s', (_name, c) => {

@@ -8,6 +8,11 @@ export const parseOrigin = (text: string) => {
     );
   if (!m) return null;
   const [, scheme, wildcard, host, port] = m;
+  if (
+    (port !== undefined && +port > 65535) ||
+    (host!.startsWith('[') && !isIPv6(host!.slice(1, -1)))
+  )
+    return null;
   // `location.origin` leaves out the scheme's default port.
   const isDefaultPort = port === undefined || +port === (scheme === 'https' ? 443 : 80);
   const portSuffix = isDefaultPort ? '' : `:${+port!}`;
@@ -34,4 +39,24 @@ export function originGuard(errorPrefix: string, origins: string[]): string | nu
   }
   const forms = originForms(origins);
   return forms.any ? null : `(${MATCHES_ORIGIN})(${JSON.stringify(forms)}, location.origin)`;
+}
+
+function isIPv6(address: string): boolean {
+  if (address.includes('.')) {
+    const tail = address.slice(address.lastIndexOf(':') + 1);
+    const octets = tail.split('.');
+    if (
+      octets.length !== 4 ||
+      octets.some((part) => !/^(0|[1-9]\d{0,2})$/.test(part) || +part > 255)
+    )
+      return false;
+    address = `${address.slice(0, -tail.length)}0:0`;
+  }
+  const halves = address.split('::');
+  if (halves.length > 2) return false;
+  const groups = halves.flatMap((half) => (half ? half.split(':') : []));
+  return (
+    groups.every((group) => /^[0-9a-f]{1,4}$/.test(group)) &&
+    (halves.length === 2 ? groups.length < 8 : groups.length === 8)
+  );
 }
