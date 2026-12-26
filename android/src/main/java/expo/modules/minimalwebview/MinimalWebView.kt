@@ -62,7 +62,7 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
   internal var pullToRefresh = false
     set(value) {
       field = value
-      refresher.layout.isEnabled = value
+      refresher.layout.isEnabled = value && hasWebView
     }
   internal var requestHandlers: Set<String> = emptySet()
   private var loadedSource: WebViewSource? = null
@@ -193,6 +193,7 @@ internal class MinimalWebView(context: Context, appContext: AppContext) : ExpoVi
     applySettings()
     // addView(view) alone would give the view WRAP_CONTENT, and Chromium then resolves CSS vh to 0.
     refresher.content.addView(webView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    refresher.layout.isEnabled = pullToRefresh
     // React Native ignores requestLayout.
     if (isLaidOut) measureAndLayout()
     hookContexts.forEach { it.hook.attach(webView, it) }
