@@ -245,8 +245,30 @@ export async function sampleExtension(h: Harness, r: Reporter) {
       h.setProps({ extensions: [sampleHook('noWebView')] });
       h.remount();
       await until(() => h.events.errors.length > errors, 3000);
+      const unavailable = await Promise.all(
+        [
+          h.ref.current?.get('settings.javaScriptEnabled'),
+          h.ref.current?.call('webView.getProgress'),
+          h.ref.current?.evaluate('1'),
+        ].map((promise) => promise?.then(() => 'resolved', errorCode))
+      );
+      r.check(
+        'get, call and evaluate reject unavailable after WebView creation failed',
+        unavailable.every((code) => code === 'unavailable'),
+        unavailable
+      );
       await seams.setWebViewMissing(false);
       reloaded = await happens(waitForLoad(h, () => h.ref.current?.reload(), idle, 10000));
+      const recovered = await Promise.all([
+        h.ref.current?.get('settings.javaScriptEnabled'),
+        h.ref.current?.call('webView.getProgress'),
+        h.ref.current?.evaluate('1'),
+      ]);
+      r.check(
+        'get, call and evaluate work after reload retries WebView creation',
+        recovered[0] === true && recovered[1] === 100 && recovered[2] === 1,
+        recovered
+      );
     } finally {
       await seams.setWebViewMissing(false);
     }
