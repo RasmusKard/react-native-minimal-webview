@@ -23,8 +23,6 @@ export const CONNECTION = Symbol('bridgeConnection');
 
 const MAX_QUEUE = 1000;
 
-const throwIfNotJson = (message: BridgeMessage) => void JSON.stringify(message);
-
 /**
  * Creates a {@link Bridge} to the pages of `allowedOrigins`, for one WebView's `bridge` prop.
  *
@@ -57,8 +55,7 @@ export function createBridge<Schema extends SchemaOf<Schema> = BridgeSchema>(
     (message) => {
       if (post && phase === 'ready') deliver(message);
       else {
-        throwIfNotJson(message);
-        queue.push(message);
+        queue.push(JSON.parse(JSON.stringify(message)) as BridgeMessage);
         const dropped = queue.length > MAX_QUEUE ? queue.shift() : undefined;
         if (dropped?.kind === 'call')
           endpoint.rejectPending(
