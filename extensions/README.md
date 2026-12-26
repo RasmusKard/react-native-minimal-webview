@@ -19,7 +19,11 @@ npx expo install react-native-minimal-webview @react-native-minimal-webview/exte
 ```
 
 Each extension is a function whose result goes into the
-[`extensions`](https://rasmuskard.github.io/react-native-minimal-webview/typescript/react-native-minimal-webview/interfaces/WebViewProps/#extensions) prop of `<WebView>`:
+[`extensions`](https://rasmuskard.github.io/react-native-minimal-webview/typescript/react-native-minimal-webview/interfaces/WebViewProps/#extensions) prop of `<WebView>`.
+
+Use [`basicAuthCredential`](https://rasmuskard.github.io/react-native-minimal-webview/typescript/extensions/functions/basicAuthCredential/) only if you trust every host the WebView may load. The password isn't limited to `staging.example.com`:
+another host can receive it by challenging a subresource request. The extension also answers challenges over `http:`
+if the WebView allows the load.
 
 ```tsx
 import { basicAuthCredential, onScroll } from '@react-native-minimal-webview/extensions';
@@ -36,7 +40,6 @@ export function Staging() {
         source={{ uri: 'https://staging.example.com' }}
         style={{ flex: 1 }}
         extensions={[
-          // The staging site sits behind HTTP basic auth
           basicAuthCredential({ username: 'tester', password: 'secret' }),
           // Show the app's header only while the page is at its top
           onScroll(({ contentOffset }) => setAtTop(contentOffset.y <= 0)),
