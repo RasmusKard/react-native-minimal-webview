@@ -214,6 +214,9 @@ const ROUTES = {
         ))
           processes.push({ pid: Number(pid), name, kb: Math.round(Number(bytes) / 1024) });
       }
+      const appName = platform === 'android' ? APP_ID : 'reactnativeminimalwebviewexample';
+      if (!processes.some((p) => p.name === appName))
+        return res.writeHead(500).end('app memory reading missing');
       const totalKb = processes.reduce((sum, p) => sum + p.kb, 0);
       res.end(JSON.stringify({ totalKb, processes }));
     });
