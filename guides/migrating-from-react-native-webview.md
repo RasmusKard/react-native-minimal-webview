@@ -202,9 +202,8 @@ export function Browser() {
     <WebView
       source={{ uri: 'https://example.com' }}
       navigationRules={[
-        { host: ['example.com'], action: 'allow' },
         { scheme: ['http', 'https'], mainFrame: false, action: 'allow' }, // iframes
-        { mainFrame: true, action: 'ask' }, // the rest: onNavigationRequest answers
+        { mainFrame: true, action: 'ask' },
       ]}
       onNavigationRequest={({ url }) => (isTrusted(url) ? 'allow' : 'block')}
       style={{ flex: 1 }}
@@ -219,10 +218,13 @@ after your rules. A navigation that no rule matches is blocked, while react-nati
 
 A late `onNavigationRequest` answer blocks the navigation, where react-native-webview's Android let it through.
 
-Keep `ask` for the navigations only your code can decide, and give the pages you always load an `allow` rule in front
-of it, as above. Android here can't hold a navigation until JS answers: it cancels an asked
-one and, when allowed, loads it again as a load the app starts. That load ignores the page's referrer policy, sends other
-`Sec-Fetch-*` headers than the page's own navigation, and adds a history entry for a `location.replace` ([`action`][navigationruleaction]).
+Use an `allow` rule before `ask` only if it matches exactly what you want to allow. This example asks for main-frame
+navigations: the [`host` match](https://rasmuskard.github.io/react-native-minimal-webview/typescript/react-native-minimal-webview/type-aliases/NavigationRule/#host)
+ignores ports, but `isTrusted` rejects `https://example.com:8443/`.
+
+Android here can't hold a navigation until JS answers: it cancels an asked one and, when allowed, loads it again as a
+load the app starts. That load ignores the page's referrer policy, sends other `Sec-Fetch-*` headers than the page's own
+navigation, and adds a history entry for a `location.replace` ([`action`][navigationruleaction]).
 
 The [request][navigationrequest] has `mainFrame` in place of `isTopFrame`, and `userInitiated` in place of
 `navigationType: 'click'`. It has no `mainDocumentURL`. A new window (`onOpenWindow`) is a request with
