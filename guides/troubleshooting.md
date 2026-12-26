@@ -75,10 +75,17 @@ For a navigation, [`onNavigation`][onnavigation] reports each decision and the i
 
 ## A bridge call or `evaluate` rejects during a load
 
-A bridge call or `evaluate` still pending when the page navigates rejects with `navigated`. One made before the WebView
-is mounted rejects with `unavailable`. On Android, an `evaluate` that ran before the core was ready for the page rejects
-with `script_error`. Call once the load ends ([`onLoadEnd`][onloadend]). [`ErrorCode`][errorcode] says what each code
-means and when a retry is safe.
+An app-side [`bridge.call`][bridgecall] made before the WebView mounts waits to be sent until the page is ready, then
+can resolve with the page's reply. The timeout starts when you call it: if it expires while the call is queued, the
+call rejects with `timeout` and isn't sent later. If the view unmounts while the call is still queued, it rejects with
+`unavailable`. If the call was sent and is still waiting for a reply when the page navigates or the view unmounts,
+it rejects with `navigated`.
+
+Unlike a bridge call, [`ref.evaluate`][evaluate] needs a WebView handle. Check `ref.current` before calling it: it's
+`null` before mount, and a handle kept after unmount rejects with `unavailable`. An evaluation still running when
+the page navigates rejects with `navigated`. On Android, an evaluation can reject with `script_error` if the WebView
+core isn't ready for the page yet. If your script needs the loaded page, run it from
+[`onLoadEnd`][onloadend]. [`ErrorCode`][errorcode] explains when a retry is safe.
 
 ## An injected script doesn't run, or fails
 
@@ -104,5 +111,7 @@ means and when a retry is safe.
 [injectedscript]: https://rasmuskard.github.io/react-native-minimal-webview/typescript/react-native-minimal-webview/type-aliases/InjectedScript/
 [useragent]: https://rasmuskard.github.io/react-native-minimal-webview/typescript/react-native-minimal-webview/interfaces/WebViewProps/#useragent
 [rule]: https://rasmuskard.github.io/react-native-minimal-webview/typescript/react-native-minimal-webview/type-aliases/NavigationEvent/
+[bridgecall]: https://rasmuskard.github.io/react-native-minimal-webview/typescript/react-native-minimal-webview/type-aliases/Bridge/#call
+[evaluate]: https://rasmuskard.github.io/react-native-minimal-webview/typescript/react-native-minimal-webview/type-aliases/WebViewRef/#evaluate
 [onloadend]: https://rasmuskard.github.io/react-native-minimal-webview/typescript/react-native-minimal-webview/interfaces/WebViewProps/#onloadend
 [errorcode]: https://rasmuskard.github.io/react-native-minimal-webview/typescript/react-native-minimal-webview/type-aliases/ErrorCode/
