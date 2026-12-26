@@ -23,8 +23,6 @@ export const CONNECTION = Symbol('bridgeConnection');
 
 const MAX_QUEUE = 1000;
 
-const throwIfNotJson = (message: BridgeMessage) => void JSON.stringify(message);
-
 /**
  * Creates a {@link Bridge} to the pages of `allowedOrigins`, for one WebView's `bridge` prop.
  *
@@ -48,7 +46,7 @@ export function createBridge<Schema extends SchemaOf<Schema> = BridgeSchema>(
   let post: ((message: string) => void) | null = null;
   let phase: 'idle' | 'loading' | 'ready' = 'idle';
   let doc: string | undefined;
-  let queue: BridgeMessage[] = [];
+  let queue: { text: string; id?: string }[] = [];
   let unavailable = false;
 
   const deliver = (message: BridgeMessage) => post?.(JSON.stringify({ ...message, doc }));
@@ -57,10 +55,12 @@ export function createBridge<Schema extends SchemaOf<Schema> = BridgeSchema>(
     (message) => {
       if (post && phase === 'ready') deliver(message);
       else {
-        throwIfNotJson(message);
-        queue.push(message);
+        queue.push({
+          text: JSON.stringify(message),
+          id: message.kind === 'call' ? message.id : undefined,
+        });
         const dropped = queue.length > MAX_QUEUE ? queue.shift() : undefined;
-        if (dropped?.kind === 'call')
+        if (dropped?.id !== undefined)
           endpoint.rejectPending(
             'unavailable',
             'the bridge queue was full',
@@ -73,9 +73,7 @@ export function createBridge<Schema extends SchemaOf<Schema> = BridgeSchema>(
   );
 
   const rejectSent = (message: string) => {
-    const queued = new Set(
-      queue.map((queuedMessage) => queuedMessage.kind === 'call' && queuedMessage.id)
-    );
+    const queued = new Set(queue.map((message) => message.id));
     endpoint.rejectPending('navigated', message, (id) => !queued.has(id));
   };
   const unavailableMessage =
@@ -100,7 +98,8 @@ export function createBridge<Schema extends SchemaOf<Schema> = BridgeSchema>(
     const flushing = queue;
     queue = [];
     for (const queued of flushing)
-      if (queued.kind !== 'call' || endpoint.pending.has(queued.id)) deliver(queued);
+      if (queued.id === undefined || endpoint.pending.has(queued.id))
+        post?.(`${queued.text.slice(0, -1)},"doc":${JSON.stringify(doc)}}`);
   };
 
   const connection: BridgeConnection = {

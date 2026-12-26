@@ -359,6 +359,66 @@ describe('createBridge', () => {
     expect(sent).toEqual([{ doc: 'd1', kind: 'event', event: 'good', params: 1 }]);
   });
 
+  it.each([
+    ['call', 'value', false],
+    ['call', 'cycle', false],
+    ['event', 'value', false],
+    ['event', 'cycle', false],
+    ['call', 'value', true],
+    ['call', 'cycle', true],
+    ['event', 'value', true],
+    ['event', 'cycle', true],
+  ] as const)(
+    'snapshots a %s payload before a later %s mutation (already ready: %s)',
+    async (target, mutation, ready) => {
+      const { bridge, sent, fromPage } = setup(0);
+      if (ready) fromPage({ kind: 'ready' });
+      const payload: { nested: { value: number; self?: unknown } } = { nested: { value: 1 } };
+      if (target === 'event') bridge.emit('before', payload);
+      const a = bridge.call('A', target === 'call' ? payload : undefined);
+      const b = bridge.call('B');
+      if (mutation === 'value') payload.nested.value = 2;
+      else payload.nested.self = payload;
+      if (!ready) expect(() => fromPage({ kind: 'ready' })).not.toThrow();
+      expect(sent[0]).toMatchObject({ params: { nested: { value: 1 } } });
+      expect(sent).toHaveLength(target === 'event' ? 3 : 2);
+      for (const message of sent)
+        if (message.kind === 'call')
+          fromPage({ id: message.id, kind: 'result', value: message.method });
+      await expect(Promise.all([a, b])).resolves.toEqual(['A', 'B']);
+    }
+  );
+
+  it.each([false, true])('encodes a custom payload once (already ready: %s)', async (ready) => {
+    const { bridge, sent, fromPage } = setup(0);
+    if (ready) fromPage({ kind: 'ready' });
+    const encode = jest.fn(() => ({ value: 1 }));
+    const call = bridge.call('custom', { toJSON: encode });
+    encode.mockImplementation(() => {
+      throw new Error('must not encode again');
+    });
+    if (!ready) expect(() => fromPage({ kind: 'ready' })).not.toThrow();
+    expect(encode).toHaveBeenCalledTimes(1);
+    expect(sent[0]).toMatchObject({ params: { value: 1 } });
+    fromPage({ id: sent[0]?.id, kind: 'result', value: 'answer' });
+    await expect(call).resolves.toBe('answer');
+  });
+
+  it.each([
+    ['1e400', Infinity],
+    ['-0', -0],
+  ] as const)('preserves raw JSON %s in queued calls and events', async (text, value) => {
+    const { bridge, sent, fromPage } = setup(0);
+    const payload = (JSON as typeof JSON & { rawJSON(value: string): unknown }).rawJSON(text);
+    const call = bridge.call('raw', payload);
+    bridge.emit('raw', payload);
+    fromPage({ kind: 'ready' });
+    expect(sent).toHaveLength(2);
+    for (const message of sent) expect(message).toMatchObject({ params: value });
+    fromPage({ id: sent[0]?.id, kind: 'result', value: 'answer' });
+    await expect(call).resolves.toBe('answer');
+  });
+
   it('rejects only the oldest queued call with unavailable when the queue is full', async () => {
     const { bridge, sent, fromPage } = setup(0);
     const first = bridge.call('first');
@@ -372,6 +432,22 @@ describe('createBridge', () => {
 });
 
 describe('createBridge document token', () => {
+  it.each(['', 'quoted"token', 'back\\slash', 'page"\\token'])(
+    'escapes a queued message document token %j',
+    async (doc) => {
+      const { bridge, sent, fromPage } = setup(0);
+      const call = bridge.call('queued', { nested: { value: 1 } });
+      bridge.emit('queued', 2);
+      fromPage({ kind: 'ready', doc });
+      expect(sent).toEqual([
+        { id: 'n1', kind: 'call', method: 'queued', params: { nested: { value: 1 } }, doc },
+        { kind: 'event', event: 'queued', params: 2, doc },
+      ]);
+      fromPage({ id: sent[0]?.id, kind: 'result', value: 'answer', doc });
+      await expect(call).resolves.toBe('answer');
+    }
+  );
+
   it("sends to the document that said ready, and answers a page's call with that caller's token", async () => {
     const { bridge, sent, fromPage, connection } = setup();
     bridge.handle('echo', (params) => params);
