@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.3](https://github.com/RasmusKard/react-native-minimal-webview/compare/react-native-minimal-webview-v1.4.2...react-native-minimal-webview-v1.4.3) (2026-12-27)
+
+
+### Bug Fixes
+
+* Release cancelled WebView requests immediately ([0e50a1e](https://github.com/RasmusKard/react-native-minimal-webview/commit/0e50a1ea555fdaaa0b8f559a483b5aab8b238d3c))
+
 ## [1.4.2](https://github.com/RasmusKard/react-native-minimal-webview/compare/react-native-minimal-webview-v1.4.1...react-native-minimal-webview-v1.4.2) (2026-12-26)
 
 
