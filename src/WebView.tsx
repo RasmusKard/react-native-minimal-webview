@@ -269,8 +269,12 @@ function WebViewInstance({ ref, ...props }: WebViewProps) {
       return console.warn(
         `[react-native-minimal-webview] ${(payload as CoreEventPayloads['warning']).message}`
       );
-    if (core && name === 'askCancelled')
-      return asks.get((payload as CoreEventPayloads['askCancelled']).askId)?.abort();
+    if (core && name === 'askCancelled') {
+      const id = (payload as CoreEventPayloads['askCancelled']).askId;
+      const cancelled = asks.get(id);
+      asks.delete(id);
+      return cancelled?.abort();
+    }
     const request = REQUEST_HANDLER_PROPS.find((prop) => core && prop === name);
     const owner = props.extensions?.findLast((e): e is HookExtension => !!e && e.key === key);
     const handler = request

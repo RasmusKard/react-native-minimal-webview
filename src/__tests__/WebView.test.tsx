@@ -1109,22 +1109,39 @@ describe('page requests', () => {
   it('aborts the signal of an ask native cancels, and drops its late answer', async () => {
     let release = (_: boolean) => {};
     let signal: AbortSignal | undefined;
-    const { fire } = await mount({
+    const { native, fire } = await mount({
       onPermissionRequest: (_, s) => {
         signal = s;
         return new Promise<boolean>((resolve) => (release = resolve));
       },
     });
-    const asked = fire(
-      'onHookEvent',
-      ask('onPermissionRequest', { origin: 'https://a.example', resources: [] }, 5)
-    );
+    const asked = native().onHookEvent({
+      nativeEvent: ask('onPermissionRequest', { origin: 'https://a.example', resources: [] }, 5),
+    });
     await fire('onHookEvent', ask('askCancelled', { askId: 6 }));
     expect(signal?.aborted).toBe(false);
     await fire('onHookEvent', ask('askCancelled', { askId: 5 }));
     expect(signal?.aborted).toBe(true);
     release(true);
     await asked;
+    expect(mockAnswer).not.toHaveBeenCalled();
+  });
+
+  it('forgets cancelled asks even when their handlers never settle', async () => {
+    const { native, root } = await mount({
+      onPermissionRequest: () => new Promise<boolean>(() => {}),
+    });
+    const abort = jest.spyOn(AbortController.prototype, 'abort');
+    const { onHookEvent } = native();
+    for (const askId of [1, 2, 3]) {
+      void onHookEvent({ nativeEvent: ask('onPermissionRequest', {}, askId) });
+      const nativeEvent = ask('askCancelled', { askId });
+      await onHookEvent({ nativeEvent });
+      await onHookEvent({ nativeEvent });
+    }
+    expect(abort).toHaveBeenCalledTimes(3);
+    await act(async () => root.unmount());
+    expect(abort).toHaveBeenCalledTimes(3);
     expect(mockAnswer).not.toHaveBeenCalled();
   });
 
